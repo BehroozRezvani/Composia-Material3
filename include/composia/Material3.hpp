@@ -57,6 +57,9 @@ public:
     void apply(TextBox&) const;
     void apply(controls::ScrollView&) const;
     void apply(controls::List&) const;
+    void apply(controls::Picker&) const;
+    void apply(controls::ContextMenu&) const;
+    void apply(controls::AutoSuggest&) const;
 private:
     ColorScheme colors_;
     controls::StyleTokens tokens_;

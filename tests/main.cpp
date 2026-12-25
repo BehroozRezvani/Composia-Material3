@@ -337,6 +337,53 @@ void rows(Application& app) {
     app.graphics().recreate();
     require(pixel(app, tree, 120, 72) == theme.colors().secondaryContainer, "Selection after device loss");
 }
+
+void popups(Application& app) {
+    const Theme theme{Appearance{.animations = false}};
+    auto picker = std::make_shared<ui::Dropdown>(L"Theme", ui::Items::strings({L"System", L"Light", L"Dark"}));
+    theme.apply(*picker);
+    auto panel = std::make_shared<Element>(ElementLayout{ElementLayout::Kind::stack});
+    panel->add(picker);
+    ElementTree tree(std::make_shared<ui::PopupHost>(panel));
+    tree.set_viewport({200, 260});
+    tree.update_layout();
+    const auto before = pixel(app, tree, 120, 8);
+    picker->set_selected(0);
+    require(before == theme.colors().outline && pixel(app, tree, 120, 8) == before, "Dropdown frame shifted on selection");
+    require(picker->open(), "Dropdown did not open");
+    const auto b = picker->popup().viewport_bounds();
+    require(b.width == 200 && b.y == 64 && b.height == 144 && picker->focused(),
+            "The menu did not start below its field");
+    require(pixel(app, tree, 116, 88) == theme.colors().secondaryContainer, "The selected row is missing");
+    tree.key({VK_DOWN, true});
+    tree.key({VK_ESCAPE, true});
+    require(!picker->expanded() && picker->selected() == 0, "Escape committed the preview");
+    picker->open();
+    tree.key({VK_DOWN, true});
+    tree.key({VK_RETURN, true});
+    require(picker->selected() == 1, "Enter did not accept the selection");
+    Theme{Appearance{.textScale = 1.5f}}.apply(*picker);
+    tree.update_layout();
+    require(picker->desired_size().width >= 168, "Dropdown width did not scale");
+    theme.apply(*picker);
+    auto trigger = std::make_shared<ui::Menu>(L"Additional commands", ui::Items::strings({L"Copy"}));
+    Theme{Appearance{.highContrast = true, .colors = {.window = 0x111111, .windowText = 0xffffff,
+        .buttonFace = 0xffffff, .buttonText = 0, .highlight = 0x003399, .highlightText = 0xffffff}}}.apply(*trigger);
+    ElementTree button(trigger);
+    button.set_viewport({250, 40});
+    require(pixel(app, button, 120, 0) != 0xffffff && pixel(app, button, 196, 16) == 0xffffff &&
+            trigger->desired_size().width > 150, "Menu outline, measurement or contrast face");
+    button.pointer({PointerEvent::Kind::move, {100, 16}});
+    require(pixel(app, button, 196, 16) == 0x003399, "High contrast menu hover");
+    ui::ContextMenu menu(L"Edit", ui::Items::strings({L"Copy"}));
+    theme.apply(menu);
+    auto editor = std::make_shared<TextBox>(TextBox::Options{.name = L"Filter"});
+    ElementWindow window(app, L"Search", 200, 120, editor);
+    ui::AutoSuggest suggestions(window, editor, [](std::wstring, ui::AutoSuggest::Reply send) { send({L"London"}); });
+    theme.apply(suggestions);
+    require(picker->popup().tokens().background == theme.colors().surfaceContainer &&
+            suggestions.popup().tokens().background == theme.colors().surfaceContainer, "Popup surface role");
+}
 }
 
 int main(int argc, char** argv) try {
@@ -351,6 +398,7 @@ int main(int argc, char** argv) try {
     editing(app);
     scrollbars(app);
     rows(app);
+    popups(app);
     app.close();
     return 0;
 } catch (const winrt::hresult_error& error) {
