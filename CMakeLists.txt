@@ -21,6 +21,7 @@ add_library(ComposiaMaterial3 STATIC
     src/Range.cpp
     src/Progress.cpp
     src/TextBox.cpp
+    src/List.cpp
 )
 add_library(Composia::Material3 ALIAS ComposiaMaterial3)
 set_target_properties(ComposiaMaterial3 PROPERTIES EXPORT_NAME Material3 DEBUG_POSTFIX d)

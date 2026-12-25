@@ -1,0 +1,158 @@
+#include "Drawing.hpp"
+#include "Motion.hpp"
+#include "Rows.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+
+namespace composia::material3 {
+namespace detail {
+namespace {
+struct Row {
+    Label label, shortcut;
+    controls::List::Index index;
+    Transition selection;
+};
+
+void chevron(Paint p, float x, float y, bool expanded, Brush ink) {
+    auto* dc = p.draw.context().get();
+    if (expanded) {
+        dc->DrawLine({x - 4, y - 2}, {x, y + 2}, ink, 1.3f);
+        dc->DrawLine({x, y + 2}, {x + 4, y - 2}, ink, 1.3f);
+    } else {
+        dc->DrawLine({x - 2, y - 4}, {x + 2, y}, ink, 1.3f);
+        dc->DrawLine({x + 2, y}, {x - 2, y + 4}, ink, 1.3f);
+    }
+}
+}
+
+// Each controller owns its list. Keep at most 32 shaped labels, independent
+// of model size. A popup starts with its current selection on every open.
+controls::List::RowRenderer rows(const controls::List& list, const Theme& theme, controls::List* view) {
+    return [&list, view, colors = theme.colors(), contrast = theme.high_contrast(),
+            motion = Motion{view && theme.animations()}, cache = std::array<Row, 32>{}]
+        (ScopedSurfaceDraw& draw, std::size_t i, std::wstring_view text, layout::Size size, State s, const StyleTokens& t) mutable {
+        const Paint p{draw, t, s, colors, contrast};
+        auto& row = cache[i % cache.size()];
+        if (row.index != i || !row.label.matches(text)) {
+            row.index = i;
+            row.selection = {};
+        }
+        const bool menu = list.role() == controls::ListRole::menu;
+        const bool selected = s.selected && !menu;
+        const bool hot = !s.disabled && (s.hovered || s.pressed || s.selected);
+        auto frame = motion.frame();
+        const float amount = row.selection.to(frame, selected && !s.disabled ? 1.f : 0.f);
+        const float y = size.height / 2;
+        const float radius = view ? std::min(16.f, y) : 4;
+        const Rect r{4, 2, size.width - 8, size.height - 4};
+        if (contrast && hot) { p.fill(r, radius, p.brush(t.accent)); }
+        if (!contrast) {
+            if (amount > 0) { p.fill(r, radius, p.brush(colors.secondaryContainer, amount)); }
+            if (s.selected && menu) { p.fill(r, radius, p.brush(t.foreground, .08f)); }
+            p.layer(r, radius, t.foreground);
+        }
+        if (frame.moving && view) { motion.request([view] { view->invalidate(); }); }
+        const auto ink = contrast ? p.text(hot) : selected && !s.disabled ? p.brush(colors.onSecondaryContainer) : p.text();
+        const auto& items = list.items();
+        constexpr float margin = 16;
+        float left = margin;
+        if (items.level || items.expanded) {
+            if (items.level) { left += 16 * static_cast<float>(items.level(i)); }
+            if (items.expanded) {
+                if (auto open = items.expanded(i)) { chevron(p, left + 4, y, *open, ink); }
+            }
+            left += 20;
+        }
+        if (items.checked) {
+            if (s.checked) {
+                draw.context()->DrawLine({left, y}, {left + 4, y + 4}, ink, 1.5f);
+                draw.context()->DrawLine({left + 3, y + 4}, {left + 11, y - 4}, ink, 1.5f);
+            }
+            left += 24;
+        }
+        float right = size.width - margin;
+        const float textHeight = size.height;
+        if (items.accelerator) {
+            const auto key = items.accelerator(i);
+            if (!key.empty()) {
+                const float width = std::max(0.f, (right - left) * .45f);
+                row.shortcut.paint(draw, key, t.fontSize, {right - width, 0, width, textHeight},
+                                   contrast || s.disabled ? ink : p.brush(colors.onSurfaceVariant), DWRITE_TEXT_ALIGNMENT_TRAILING);
+                right -= std::min(width, std::ceil(row.shortcut.width())) + 8;
+            }
+        }
+        row.label.paint(draw, text, t.fontSize, {left, 0, right - left, textHeight}, ink);
+        p.focus(r, radius);
+    };
+}
+}
+
+void Theme::apply(controls::ScrollView& view) const {
+    view.set_tokens(tokens_);
+    if (!dynamic_cast<controls::List*>(&view)) {
+        view.set_renderer([colors = colors_, contrast = contrast_]
+            (ScopedSurfaceDraw& draw, const controls::Control& c, controls::State s, const controls::StyleTokens& t) {
+            detail::Paint{draw, t, s, colors, contrast}.focus(detail::bounds(c));
+        });
+    }
+    view.set_scrollbar_renderer([&owner = view, colors = colors_, contrast = contrast_,
+                                 motion = detail::Motion{animations_ && !contrast_},
+                                 width = detail::Transition{}, opacity = detail::Transition{},
+                                 offset = std::optional<double>{}, wasActive = false, lastActive = detail::Time{}]
+        (ScopedSurfaceDraw& draw, const controls::ScrollView& view, const controls::ScrollView::Scrollbar& bar,
+         const controls::StyleTokens& t) mutable {
+        const detail::Paint p{draw, t, view.state(), colors, contrast};
+        auto frame = motion.frame();
+        const bool wide = bar.hovered || bar.dragging;
+        const bool vertical = bar.track.height > bar.track.width;
+        const bool active = wide || view.hovered();
+        // Start the hold when the pointer leaves, even after a long idle hover.
+        if (wasActive || (offset && *offset != view.scroll_offset())) { lastActive = frame.now; }
+        wasActive = active;
+        offset = view.scroll_offset();
+        const float hold = 900 - detail::milliseconds(frame.now, lastActive);
+        const float alpha = opacity.to(frame, active || hold > 0 || !frame.enabled ? 1.f : 0.f);
+        const float expand = width.to(frame, wide ? 1.f : 0.f);
+        const float thickness = 2 + 4 * expand;
+        const auto resize = [&](layout::Rect r) {
+            // Grow toward the content and leave the pointer target to ScrollView.
+            if (vertical) { r.x += r.width - thickness; r.width = thickness; }
+            else { r.y += r.height - thickness; r.height = thickness; }
+            return r;
+        };
+        if (frame.moving || (frame.enabled && !active && hold > 0)) {
+            motion.request([&owner, vertical] {
+                const auto b = owner.bounds();
+                owner.invalidate(vertical ? layout::Rect{b.width - 9, 0, 9, b.height}
+                                          : layout::Rect{0, b.height - 9, b.width, 9});
+            }, frame.moving ? 16 : static_cast<int>(std::ceil(hold)));
+        }
+        if (alpha <= 0) { return; }
+        if (expand > 0) {
+            p.fill(resize(bar.track), thickness / 2, contrast ? p.brush(t.background) : p.brush(colors.onSurface, .04f * alpha * expand));
+        }
+        const auto ink = contrast ? p.text() : p.state.disabled ? p.brush(t.disabled, alpha)
+                                                              : p.brush(colors.onSurface, (bar.dragging ? .8f : .48f) * alpha);
+        p.fill(resize(bar.thumb), thickness / 2, ink);
+    });
+}
+
+void Theme::apply(controls::List& list) const {
+    apply(static_cast<controls::ScrollView&>(list));
+    auto tokens = tokens_;
+    tokens.fontSize *= 8.f / 7;
+    if (contrast_) {
+        tokens.background = colors_.surface;
+        tokens.foreground = colors_.onSurface;
+    }
+    list.set_tokens(tokens);
+    list.set_row_renderer(detail::rows(list, *this, &list));
+    list.set_separator_renderer([colors = colors_, contrast = contrast_]
+        (ScopedSurfaceDraw& draw, std::size_t, layout::Size size, const controls::StyleTokens& t) {
+        const detail::Paint p{draw, t, {}, colors, contrast};
+        p.fill({16, std::floor(size.height / 2), size.width - 32, 1}, 0, p.brush(colors.outlineVariant));
+    });
+}
+
+} // namespace composia::material3

@@ -55,6 +55,8 @@ public:
     void apply(controls::Splitter&) const;
     void apply(controls::Progress&, ProgressStyle = ProgressStyle::bar) const;
     void apply(TextBox&) const;
+    void apply(controls::ScrollView&) const;
+    void apply(controls::List&) const;
 private:
     ColorScheme colors_;
     controls::StyleTokens tokens_;
