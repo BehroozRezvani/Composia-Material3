@@ -1,0 +1,170 @@
+#include <composia/Material3.hpp>
+#include "../src/Motion.hpp"
+#include <composia/Application.hpp>
+#include <composia/TextLayout.hpp>
+#include <composia/ScopedSurfaceDraw.hpp>
+#include <composia/TextBox.hpp>
+#include <composia/Picker.hpp>
+#include <composia/Progress.hpp>
+#include <composia/ElementWindow.hpp>
+#include <composia/Text.hpp>
+#include <algorithm>
+#include <iostream>
+#include <string_view>
+
+using namespace composia;
+namespace ui = composia::controls;
+using material3::Theme;
+
+namespace {
+void require(bool condition, const char* message) {
+    if (!condition) { throw std::runtime_error(message); }
+}
+
+// Read a DIP position from the actual Composition atlas, including its BeginDraw offset.
+std::uint32_t pixel(Application& app, ElementTree& tree, float x, float y, UINT dpi = 96, UINT width = 1, UINT height = 1) {
+    using namespace winrt::Windows::Graphics::DirectX;
+    const auto& graphics = app.graphics();
+    auto surface = graphics.composition_device().CreateDrawingSurface({512, 512},
+        DirectXPixelFormat::B8G8R8A8UIntNormalized, DirectXAlphaMode::Premultiplied);
+    tree.update_layout();
+    ScopedSurfaceDraw draw{surface, graphics, dpi};
+    tree.paint(draw);
+    auto* dc = draw.context().get();
+    wil::com_ptr<ID2D1Bitmap1> copy;
+    const auto properties = D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_CPU_READ | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
+        dc->GetPixelFormat());
+    THROW_IF_FAILED(dc->CreateBitmap({width, height}, nullptr, 0, properties, copy.put()));
+    const auto offset = draw.update_offset();
+    const UINT32 left = offset.x + static_cast<UINT32>(x * dpi / 96);
+    const UINT32 top = offset.y + static_cast<UINT32>(y * dpi / 96);
+    const D2D1_RECT_U source{left, top, left + width, top + height};
+    // CopyFromRenderTarget requires an empty clip stack. Restore the surface clip before finish.
+    dc->PopAxisAlignedClip();
+    const HRESULT copied = copy->CopyFromRenderTarget(nullptr, dc, &source);
+    dc->PushAxisAlignedClip(draw.update_bounds(), D2D1_ANTIALIAS_MODE_ALIASED);
+    THROW_IF_FAILED(copied);
+    draw.finish();
+    D2D1_MAPPED_RECT data;
+    THROW_IF_FAILED(copy->Map(D2D1_MAP_OPTIONS_READ, &data));
+    // Larger patches let tests find ink without depending on a particular glyph rasterizer.
+    std::uint32_t color{};
+    for (UINT row = 0; row < height; ++row) {
+        for (UINT col = 0; col < width; ++col) {
+            auto* b = data.bits + row * data.pitch + 4 * col;
+            color = std::max(color, std::uint32_t((b[2] << 16) | (b[1] << 8) | b[0]));
+        }
+    }
+    THROW_IF_FAILED(copy->Unmap());
+    return color;
+}
+
+void motion() {
+    using namespace material3::detail;
+    using namespace std::chrono_literals;
+    require(!Theme{Appearance{.animations = false}}.animations(), "Ignored the system motion preference");
+    Transition t;
+    Frame first{Time{}, true};
+    require(t.to(first, 0) == 0 && !first.moving, "An initial state started an animation");
+    require(t.to(first, 1) == 0 && first.moving, "The first frame skipped the starting state");
+    Frame mid{first.now + 40ms, true};
+    const auto value = t.to(mid, 1);
+    require(value > 0 && value < 1 && t.to(mid, 0) == value, "Reversing changed the displayed value");
+    Frame end{mid.now + 150ms, true};
+    require(t.to(end, 0) == 0 && !end.moving, "The transition did not finish");
+    t.to(end, 1);
+    Frame reduced{end.now + 5ms, false};
+    require(t.to(reduced, 1) == 1 && !reduced.moving, "Disabling animations left a transition running");
+}
+
+// Pump the desktop dispatcher until a renderer damages the tree. A missing tick
+// fails on the deadline, independent of the machine's frame rate.
+void next_frame(ElementTree& tree) {
+    const auto deadline = GetTickCount64() + 3000;
+    while (!tree.take_dirty_bounds()) {
+        require(GetTickCount64() < deadline, "An animation did not request another frame");
+        MsgWaitForMultipleObjectsEx(0, nullptr, 30, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+        MSG message{};
+        while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+    }
+}
+
+void motion_lifetime() {
+    using material3::detail::Motion;
+    auto target = std::make_shared<Element>();
+    ElementTree tree(target);
+    tree.set_viewport({50, 50});
+    (void)tree.take_dirty_bounds();
+    bool stale{};
+    for (int i = 0; i < 100; ++i) {
+        Motion abandoned{true};
+        abandoned.request([&] { stale = true; }, 1);
+    }
+    Motion reduced{false};
+    reduced.request([&] { stale = true; }, 1);
+    Motion live{true};
+    int paints{};
+    live.request([&] { stale = true; }, 500);
+    live.request([&] { ++paints; target->invalidate(); });
+    next_frame(tree);
+    require(!stale && paints == 1, "A cancelled or superseded repaint ran");
+}
+
+
+void buttons(Application& app) {
+    using namespace material3;
+    auto button = std::make_shared<ui::Button>(L"Save", [] {});
+    ElementTree tree(button);
+    tree.set_viewport({144, 40});
+    for (bool dark : {false, true}) {
+        const Theme theme{Appearance{.dark = dark, .animations = false}};
+        auto colors = theme.colors();
+        tree.set_background(colors.surface);
+        theme.apply(*button);
+        require(pixel(app, tree, 1, 1) == colors.surface && pixel(app, tree, 18, 20) == colors.primary,
+                "Filled button geometry");
+        require(button->desired_size().height >= 40, "Button too short");
+        theme.apply(*button, ButtonStyle::tonal);
+        require(pixel(app, tree, 24, 18, 144) == colors.secondaryContainer, "Tonal button fill");
+        theme.apply(*button, ButtonStyle::outlined);
+        require(pixel(app, tree, 16, 20) == colors.surface && pixel(app, tree, 72, 0) != colors.surface,
+                "Outlined button");
+        theme.apply(*button, ButtonStyle::text);
+        require(pixel(app, tree, 72, 0) == colors.surface, "Text button should have no border");
+        theme.apply(*button, ButtonStyle::elevated);
+        require(pixel(app, tree, 18, 20) == colors.surfaceContainerLow, "Elevated button surface");
+    }
+    ColorScheme custom;
+    custom.primary = 0x006a60;
+    Theme{Appearance{.textScale = 1.5f}, custom}.apply(*button);
+    require(pixel(app, tree, 20, 20) == custom.primary && button->tokens().fontSize == 21,
+            "Custom color or text scaling ignored");
+    tree.pointer({PointerEvent::Kind::down, {40, 20}, PointerEvent::Button::left});
+    (void)tree.take_dirty_bounds();
+    require(pixel(app, tree, 20, 20) != custom.primary, "Press did not apply a state layer");
+    next_frame(tree);
+    tree.pointer({PointerEvent::Kind::up, {200, 20}, PointerEvent::Button::left});
+    require(!button->state().pressed, "Cancelled press left the button down");
+    Theme{Appearance{.highContrast = true, .colors = {.highlight = 0x55aa22}}, custom}.apply(*button);
+    require(pixel(app, tree, 18, 20) == 0x55aa22, "Contrast palette did not override the custom scheme");
+}
+}
+
+int main(int argc, char** argv) try {
+    const std::string_view mode = argc > 1 ? argv[1] : "";
+    Application app{mode == "--warp"};
+    motion();
+    motion_lifetime();
+    buttons(app);
+    app.close();
+    return 0;
+} catch (const winrt::hresult_error& error) {
+    std::wcerr << error.message().c_str() << L'\n';
+    return 1;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+}

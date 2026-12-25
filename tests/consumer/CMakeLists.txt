@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.25)
+project(Consumer LANGUAGES CXX)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+if(MATERIAL3_SOURCE)
+    find_package(Composia 0.4 CONFIG REQUIRED COMPONENTS Controls)
+    add_subdirectory("${MATERIAL3_SOURCE}" theme)
+    if(TARGET material3-gallery OR TARGET material3-tests)
+        message(FATAL_ERROR "The subproject enabled unrelated targets")
+    endif()
+else()
+    find_package(ComposiaMaterial3 CONFIG REQUIRED)
+endif()
+
+add_executable(consumer main.cpp ${COMPOSIA_MANIFEST})
+target_link_libraries(consumer PRIVATE Composia::Material3)
+enable_testing()
+add_test(NAME consumer COMMAND consumer)
