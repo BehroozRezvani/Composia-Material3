@@ -181,6 +181,38 @@ void choices(Application& app) {
     require(group->selected() == 1 && pixel(app, radios, 20, 60) == theme.colors().primary,
             "Radio indicator lost the keyboard selection");
 }
+
+void ranges(Application& app) {
+    const Theme theme{Appearance{.dark = true, .animations = false}};
+    for (auto axis : {layout::Axis::horizontal, layout::Axis::vertical}) {
+        const bool vertical = axis == layout::Axis::vertical;
+        auto slider = std::make_shared<ui::Slider>(L"Gain", -50, 50, 25, 1, 10, axis);
+        theme.apply(*slider);
+        ElementTree tree(slider);
+        tree.set_background(theme.colors().surface);
+        tree.set_viewport(vertical ? layout::Size{40, 200} : layout::Size{200, 40});
+        require(pixel(app, tree, vertical ? 20 : 150, vertical ? 50 : 20) == theme.tokens().accent,
+                "The slider misplaced the thumb");
+        require((vertical ? slider->desired_size().width : slider->desired_size().height) >= 40,
+                "Slider did not reserve space for its halo");
+        const auto x = vertical ? 6.f : 150.f, y = vertical ? 50.f : 6.f;
+        require(pixel(app, tree, x, y) == theme.colors().surface, "Resting halo visible");
+        tree.pointer({PointerEvent::Kind::move, {10, 10}});
+        require(pixel(app, tree, x, y) != theme.colors().surface, "Missing slider state layer");
+        slider->set_value(vertical ? 50 : -50);
+        require(pixel(app, tree, vertical ? 20 : 1, vertical ? 1 : 20) == theme.colors().primary,
+                "Shrinking the halo moved the endpoint");
+        require(pixel(app, tree, vertical ? 6 : 1, vertical ? 1 : 6) == theme.colors().surface,
+                "Slider halo clipped at the endpoint");
+        auto splitter = std::make_shared<ui::Splitter>(L"Divider", 0, 200, 100, axis);
+        theme.apply(*splitter);
+        ElementTree panes(splitter);
+        panes.set_viewport(vertical ? layout::Size{200, 9} : layout::Size{9, 200});
+        const auto idle = pixel(app, panes, 4, 4);
+        panes.pointer({PointerEvent::Kind::move, {4, 4}});
+        require(pixel(app, panes, 4, 4) != idle, "No divider feedback");
+    }
+}
 }
 
 int main(int argc, char** argv) try {
@@ -190,6 +222,7 @@ int main(int argc, char** argv) try {
     motion_lifetime();
     buttons(app);
     choices(app);
+    ranges(app);
     app.close();
     return 0;
 } catch (const winrt::hresult_error& error) {
