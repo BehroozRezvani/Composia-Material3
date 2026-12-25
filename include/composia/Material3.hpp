@@ -35,6 +35,8 @@ enum class ButtonStyle { filled, tonal, outlined, text, elevated };
 
 enum class ToggleStyle { checkBox, toggleSwitch };
 
+enum class ProgressStyle { bar, ring };
+
 // A snapshot of the UI thread's appearance. Renderers keep their own values.
 // Windows contrast colors take precedence over a supplied scheme.
 class Theme {
@@ -51,6 +53,7 @@ public:
     void apply(controls::RadioGroup&) const;
     void apply(controls::Slider&) const;
     void apply(controls::Splitter&) const;
+    void apply(controls::Progress&, ProgressStyle = ProgressStyle::bar) const;
 private:
     ColorScheme colors_;
     controls::StyleTokens tokens_;
