@@ -6,17 +6,35 @@ use Direct2D and DirectWrite. Text uses Roboto when installed and Segoe UI other
 
 ## Installation
 
-Use the current Composia `main` branch with `Composia::Controls` enabled.
-Place this repository in `vendor/Composia-Material3` and add these lines after
-your Composia setup and executable declaration.
+Use [Composia's Windows toolchain](https://github.com/BehroozRezvani/Composia#requirements).
+CMake needs the `wil` and `cppwinrt` packages. Both are available through vcpkg.
+
+Add this to `CMakeLists.txt` after `project()` and any existing Composia setup.
+It tracks `main` for both libraries and reuses `Composia::Controls` if available.
 
 ```cmake
-add_subdirectory(vendor/Composia-Material3)
+include(FetchContent)
+
+if(NOT TARGET Composia::Controls)
+    FetchContent_Declare(composia
+        GIT_REPOSITORY https://github.com/BehroozRezvani/Composia.git
+        GIT_TAG main
+        GIT_SUBMODULES "")
+    FetchContent_MakeAvailable(composia)
+endif()
+
+FetchContent_Declare(composia_material3
+    GIT_REPOSITORY https://github.com/BehroozRezvani/Composia-Material3.git
+    GIT_TAG main)
+FetchContent_MakeAvailable(composia_material3)
+
+add_executable(my_app WIN32 main.cpp ${COMPOSIA_MANIFEST})
 target_link_libraries(my_app PRIVATE Composia::Material3)
 ```
 
-For an installed package, replace `add_subdirectory` with
-`find_package(ComposiaMaterial3 CONFIG REQUIRED)`.
+For an existing app, keep your own `add_executable` call and link
+`Composia::Material3` after it using your target name. Include `${COMPOSIA_MANIFEST}`
+in the target's sources unless you supply an equivalent manifest.
 
 ## Usage
 
