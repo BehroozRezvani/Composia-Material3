@@ -6,35 +6,63 @@ use Direct2D and DirectWrite. Text uses Roboto when installed and Segoe UI other
 
 ## Installation
 
-Use [Composia's Windows toolchain](https://github.com/BehroozRezvani/Composia#requirements).
-CMake needs the `wil` and `cppwinrt` packages. Both are available through vcpkg.
-
-Add this to `CMakeLists.txt` after `project()` and any existing Composia setup.
-It tracks `main` for both libraries and reuses `Composia::Controls` if available.
+Add this after your Composia setup and `add_executable`. Replace `my_app`
+with your target name.
 
 ```cmake
 include(FetchContent)
 
-if(NOT TARGET Composia::Controls)
-    FetchContent_Declare(composia
-        GIT_REPOSITORY https://github.com/BehroozRezvani/Composia.git
-        GIT_TAG main
-        GIT_SUBMODULES "")
-    FetchContent_MakeAvailable(composia)
-endif()
-
-FetchContent_Declare(composia_material3
+FetchContent_Declare(ComposiaMaterial3
     GIT_REPOSITORY https://github.com/BehroozRezvani/Composia-Material3.git
     GIT_TAG main)
-FetchContent_MakeAvailable(composia_material3)
+FetchContent_MakeAvailable(ComposiaMaterial3)
+
+target_link_libraries(my_app PRIVATE Composia::Material3)
+```
+
+The theme uses Composia 0.4. It reuses your `Composia::Controls` target or an
+installed SDK and fetches a tested revision if neither is available.
+
+<details>
+<summary>Starting a new app</summary>
+
+Use [Composia's Windows toolchain](https://github.com/BehroozRezvani/Composia#requirements).
+Put these files next to your `main.cpp`.
+
+`vcpkg.json`
+
+```json
+{ "dependencies": ["wil", "cppwinrt"] }
+```
+
+`CMakeLists.txt`
+
+```cmake
+cmake_minimum_required(VERSION 3.25)
+project(my_app LANGUAGES CXX)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+include(FetchContent)
+FetchContent_Declare(ComposiaMaterial3
+    GIT_REPOSITORY https://github.com/BehroozRezvani/Composia-Material3.git
+    GIT_TAG main)
+FetchContent_MakeAvailable(ComposiaMaterial3)
 
 add_executable(my_app WIN32 main.cpp ${COMPOSIA_MANIFEST})
 target_link_libraries(my_app PRIVATE Composia::Material3)
 ```
 
-For an existing app, keep your own `add_executable` call and link
-`Composia::Material3` after it using your target name. Include `${COMPOSIA_MANIFEST}`
-in the target's sources unless you supply an equivalent manifest.
+From an x64 Visual Studio developer PowerShell with `VCPKG_ROOT` set to your
+vcpkg checkout, run
+
+```powershell
+cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_BUILD_TYPE=Release `
+  "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=x64-windows-static
+cmake --build build
+```
+
+</details>
 
 ## Usage
 
@@ -63,7 +91,7 @@ Windows contrast colors take priority.
 
 ## Gallery
 
-With Composia, WIL and C++/WinRT on your CMake search path, run these commands
+With WIL and C++/WinRT on your CMake search path, run these commands
 in an x64 Visual Studio developer shell.
 
 ```powershell
