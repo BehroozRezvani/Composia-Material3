@@ -64,6 +64,8 @@ cmake --build build
 
 </details>
 
+[Install with vcpkg](ports/README.md)
+
 ## Usage
 
 Apply the theme to an `ElementWindow` before showing it. Set individual styles
