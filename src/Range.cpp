@@ -45,6 +45,10 @@ void Theme::apply(controls::Slider& slider) const {
             });
         }
         p.fill(along(vertical, at - radius, center, radius * 2, radius * 2), radius, p.accent());
+        if (alpha > 0 && reach <= radius) {
+            p.fill(along(vertical, at - radius, center, radius * 2, radius * 2), radius,
+                   p.brush(t.accentForeground, alpha));
+        }
         p.focus(r, 16);
     });
 }

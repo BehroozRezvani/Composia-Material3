@@ -206,10 +206,13 @@ void ranges(Application& app) {
         tree.pointer({PointerEvent::Kind::move, {10, 10}});
         require(pixel(app, tree, x, y) != theme.colors().surface, "Missing slider state layer");
         slider->set_value(vertical ? 50 : -50);
-        require(pixel(app, tree, vertical ? 20 : 1, vertical ? 1 : 20) == theme.colors().primary,
-                "Shrinking the halo moved the endpoint");
+        require(pixel(app, tree, vertical ? 20 : 10, vertical ? 10 : 20) != theme.colors().primary,
+                "Endpoint did not show hover");
         require(pixel(app, tree, vertical ? 6 : 1, vertical ? 1 : 6) == theme.colors().surface,
                 "Slider halo clipped at the endpoint");
+        tree.pointer_leave();
+        require(pixel(app, tree, vertical ? 20 : 1, vertical ? 1 : 20) == theme.colors().primary,
+                "Shrinking the halo moved the endpoint");
         Theme{Appearance{.highContrast = true, .animations = false,
             .colors = {.window = 0, .windowText = 0xffffff, .buttonFace = 0xffffff, .buttonText = 0}}}.apply(*slider);
         if (vertical) { slider->set_value(-50); }
