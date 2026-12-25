@@ -22,6 +22,7 @@ public:
     // A pressable shares one shaped label between measurement and painting.
     static std::shared_ptr<Label> attach(controls::Control&, float fontSize, float inset, float minHeight,
                                          DWRITE_TEXT_ALIGNMENT = DWRITE_TEXT_ALIGNMENT_LEADING);
+    void measure(IDWriteFactory7*, std::wstring_view, float fontSize, float width, float height);
     void paint(ScopedSurfaceDraw&, std::wstring_view, float fontSize, Rect, Brush,
                DWRITE_TEXT_ALIGNMENT = DWRITE_TEXT_ALIGNMENT_LEADING);
 private:
@@ -47,6 +48,9 @@ struct Paint {
     void focus(Rect, float radius = 4) const;
     void layer(Rect, float radius, std::uint32_t ink) const;
 };
+
+float caption_inset(const StyleTokens&);
+void outlined_field(const Paint&, Rect, Label&, std::wstring_view caption);
 
 inline Rect bounds(const Element& element) {
     const auto b = element.bounds();

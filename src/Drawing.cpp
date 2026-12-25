@@ -67,6 +67,11 @@ std::shared_ptr<Label> Label::attach(controls::Control& control, float fontSize,
     return label;
 }
 
+void Label::measure(IDWriteFactory7* factory, std::wstring_view text, float fontSize, float width, float height) {
+    prepare(factory, text, fontSize, DWRITE_TEXT_ALIGNMENT_LEADING);
+    layout_->resize(width, height);
+}
+
 void Label::paint(ScopedSurfaceDraw& draw, std::wstring_view text, float fontSize, Rect r, Brush ink,
                   DWRITE_TEXT_ALIGNMENT alignment) {
     if (text.empty() || r.width <= 0 || r.height <= 0) { return; }
@@ -111,6 +116,26 @@ void Paint::focus(Rect r, float radius) const {
     if (!state.focusVisible || state.disabled) { return; }
     outline(r, radius, brush(contrast ? t.background : colors.surface), 4);
     outline(r, radius, brush(t.focus), 2);
+}
+
+float caption_inset(const StyleTokens& t) { return std::ceil(t.fontSize * 4 / 7); }
+
+void outlined_field(const Paint& p, Rect r, Label& label, std::wstring_view caption) {
+    const auto& t = p.t;
+    const bool active = p.state.focused && !p.state.disabled;
+    const float font = t.fontSize * 6 / 7;
+    const float inset = caption_inset(t);
+    const auto border = p.state.disabled ? t.disabled : active ? t.accent : p.state.hovered ? t.foreground : t.border;
+    p.fill(r, 4, p.brush(t.background));
+    p.outline(r, 4, p.brush(border), active ? 2 : 1);
+    if (!caption.empty() && r.width > 40 && r.height > inset * 2) {
+        const float width = r.width - 32;
+        // Lay out once to cut the top stroke to the width of the visible caption.
+        label.measure(p.draw.text_factory().get(), caption, font, width, 2 * inset);
+        p.fill({r.x + 12, r.y, std::min(width, std::ceil(label.width())) + 8, 4}, 0, p.brush(t.background));
+        label.paint(p.draw, caption, font, {r.x + 16, r.y - inset, width, inset * 2},
+                    p.brush(active || p.state.disabled || p.contrast ? border : p.colors.onSurfaceVariant));
+    }
 }
 
 } // namespace composia::material3::detail
