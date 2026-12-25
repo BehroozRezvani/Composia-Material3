@@ -9,6 +9,7 @@
 #include <composia/ElementWindow.hpp>
 #include <composia/Text.hpp>
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <string_view>
 
@@ -401,11 +402,45 @@ void window_theme(Application& app) {
     Theme{Appearance{.highContrast = true, .colors = {.windowText = 0x258799}}}.apply(window);
     require(title->style().foreground == 0x258799, "High contrast text");
 }
+void desktop(Application& app) {
+    const Theme theme{Appearance{}};
+    auto panel = std::make_shared<Element>(ElementLayout{ElementLayout::Kind::canvas});
+    auto field = std::make_shared<ui::Dropdown>(L"Theme", ui::Items::strings({L"Light", L"Dark", L"System"}));
+    field->set_preferred_size({160, 64});
+    field->set_offset({20, 32});
+    field->set_selected(1);
+    panel->add(field);
+    ElementWindow window(app, L"Material menus", 260, 300, panel);
+    theme.apply(window);
+    window.show(SW_SHOWNORMAL);
+    UpdateWindow(window.hwnd());
+    for (bool enabled : {true, false}) {
+        Theme{Appearance{.animations = enabled}}.apply(*field);
+        require(window.focus_element(*field) && field->open(), "Opening a detached popup");
+        auto* popup = field->popup_window();
+        require(popup && popup->is_open() && field->focused(), "Popup lost keyboard ownership");
+        const auto list = field->popup().viewport_bounds();
+        require(std::abs(list.width - 160) <= 1 && std::abs(list.height - 144) <= 1, "Detached list geometry");
+        SendMessageW(window.hwnd(), WM_KEYDOWN, VK_DOWN, 0);
+        SendMessageW(window.hwnd(), WM_KEYDOWN, VK_ESCAPE, 0);
+        require(!field->expanded() && field->selected() == 1, "Escape accepted an uncommitted selection");
+    }
+    ui::ContextMenu menu(L"Commands", ui::Items::strings({L"Copy", L"Paste"}), 48);
+    theme.apply(menu);
+    require(menu.show(window, {20, 80}) && menu.list().tokens().background == theme.colors().surfaceContainer,
+            "Menu did not inherit the popup surface");
+    menu.close();
+}
 }
 
 int main(int argc, char** argv) try {
     const std::string_view mode = argc > 1 ? argv[1] : "";
     Application app{mode == "--warp"};
+    if (mode == "--desktop") {
+        desktop(app);
+        app.close();
+        return 0;
+    }
     motion();
     motion_lifetime();
     buttons(app);
