@@ -21,17 +21,18 @@ void choice(controls::Control& control, const Theme& theme, Choice kind) {
         const float amount = check.to(f, s.selected ? 1.f : 0.f, kind == Choice::track ? normal : fast);
         const auto ink = s.disabled ? t.disabled : s.selected ? t.accent : colors.onSurfaceVariant;
         if (kind == Choice::track) {
+            const auto outline = contrast ? colors.outline : t.border;
             const Rect track{4, y - 16, 52, 32};
             const auto base = s.disabled ? t.disabled : s.selected ? t.accent : colors.surfaceContainerHighest;
             if (!s.disabled || !contrast) { p.fill(track, 16, p.brush(base, s.disabled ? .12f : 1.f)); }
             if (!s.selected || contrast || s.disabled) {
-                p.outline(track, 16, p.brush(s.disabled ? t.disabled : s.selected ? t.accent : t.border), 2);
+                p.outline(track, 16, p.brush(s.disabled ? t.disabled : s.selected ? t.accent : outline), 2);
             }
             const float size = knob.to(f, s.pressed ? 28.f : s.selected ? 24.f : 16.f);
             const float x = std::lerp(20.f, 40.f, amount);
             p.layer({x - 20, y - 20, 40, 40}, 20, s.selected ? t.accent : t.foreground);
             const auto color = s.disabled ? t.disabled : s.selected ? t.accentForeground :
-                s.hovered || s.pressed ? colors.onSurfaceVariant : t.border;
+                s.hovered || s.pressed ? colors.onSurfaceVariant : outline;
             p.fill({x - size / 2, y - size / 2, size, size}, size / 2, p.brush(color));
         } else {
             p.layer({0, y - 20, 40, 40}, 20, ink);
@@ -44,7 +45,7 @@ void choice(controls::Control& control, const Theme& theme, Choice kind) {
                 if (s.selected) { p.fill(box, 2, p.brush(ink)); }
                 else { p.outline(box, 2, p.brush(ink), 2); }
                 if (amount > 0) {
-                    auto mark = p.brush(s.disabled ? t.background : s.selected ? t.accentForeground : ink);
+                    auto mark = p.brush(s.disabled ? colors.surface : s.selected ? t.accentForeground : ink);
                     const float d = amount * 12;
                     const float leg = std::min(d, 4.f);
                     draw.context()->DrawLine({14, y}, {14 + leg, y + leg}, mark, 2);

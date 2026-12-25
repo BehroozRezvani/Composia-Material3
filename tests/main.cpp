@@ -172,6 +172,11 @@ void choices(Application& app) {
         .colors = {.window = 0x111111, .windowText = 0xffffff, .buttonFace = 0xffffff, .buttonText = 0}}}.apply(*box);
     tree.set_background(0x111111);
     require(pixel(app, tree, 44, 4, 96, 116, 32) > 0xaaaaaa, "Contrast toggle label on the window surface");
+    Theme{Appearance{.highContrast = true, .animations = false,
+        .colors = {.window = 0, .windowText = 0xffffff, .buttonFace = 0xffffff, .buttonText = 0}}}
+        .apply(*box, material3::ToggleStyle::toggleSwitch);
+    require(pixel(app, tree, 20, 20) == 0xffffff && pixel(app, tree, 30, 4) == 0xffffff,
+            "Off switch disappeared on the window surface");
     auto group = std::make_shared<ui::RadioGroup>(L"Sort", std::vector<std::wstring>{L"Date", L"Size"});
     ElementTree radios(group);
     radios.set_viewport({180, 80});
@@ -205,6 +210,10 @@ void ranges(Application& app) {
                 "Shrinking the halo moved the endpoint");
         require(pixel(app, tree, vertical ? 6 : 1, vertical ? 1 : 6) == theme.colors().surface,
                 "Slider halo clipped at the endpoint");
+        Theme{Appearance{.highContrast = true, .animations = false,
+            .colors = {.window = 0, .windowText = 0xffffff, .buttonFace = 0xffffff, .buttonText = 0}}}.apply(*slider);
+        if (vertical) { slider->set_value(-50); }
+        require(pixel(app, tree, vertical ? 20 : 150, vertical ? 50 : 20) == 0xffffff, "Contrast slider track");
         auto splitter = std::make_shared<ui::Splitter>(L"Divider", 0, 200, 100, axis);
         theme.apply(*splitter);
         ElementTree panes(splitter);

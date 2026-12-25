@@ -29,7 +29,7 @@ void Theme::apply(controls::Slider& slider) const {
         const float center = (vertical ? r.width : r.height) / 2;
         const float radius = std::min({10.f, length / 2, center});
         const float at = std::clamp((vertical ? 1 - value : value) * length, radius, length - radius);
-        p.fill(along(vertical, 0, center, length, 4), 2, p.brush(contrast ? t.border : colors.surfaceContainerHighest));
+        p.fill(along(vertical, 0, center, length, 4), 2, p.brush(contrast ? colors.outline : colors.surfaceContainerHighest));
         p.fill(along(vertical, vertical ? at : 0, center, vertical ? length - at : at, 4), 2, p.accent());
         auto frame = motion.frame();
         const float alpha = halo.to(frame, s.disabled || contrast ? 0.f :
@@ -57,7 +57,7 @@ void Theme::apply(controls::Splitter& splitter) const {
         const auto r = bounds(c);
         const bool active = !s.disabled && (s.hovered || s.pressed);
         const float center = (vertical ? r.width : r.height) / 2;
-        const auto color = active ? p.accent() : contrast || s.disabled ? p.text() : p.brush(colors.outlineVariant);
+        const auto color = active ? p.accent() : s.disabled ? p.text() : p.brush(colors.outlineVariant);
         p.fill(along(vertical, 0, center, vertical ? r.height : r.width, active ? 3 : 1), 1, color);
         p.focus(r);
     });

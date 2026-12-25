@@ -89,7 +89,12 @@ controls::List::RowRenderer rows(const controls::List& list, const Theme& theme,
 }
 
 void Theme::apply(controls::ScrollView& view) const {
-    view.set_tokens(tokens_);
+    auto tokens = tokens_;
+    if (contrast_) {
+        tokens.background = colors_.surface;
+        tokens.foreground = colors_.onSurface;
+    }
+    view.set_tokens(tokens);
     if (!dynamic_cast<controls::List*>(&view)) {
         view.set_renderer([colors = colors_, contrast = contrast_]
             (ScopedSurfaceDraw& draw, const controls::Control& c, controls::State s, const controls::StyleTokens& t) {
@@ -140,12 +145,8 @@ void Theme::apply(controls::ScrollView& view) const {
 
 void Theme::apply(controls::List& list) const {
     apply(static_cast<controls::ScrollView&>(list));
-    auto tokens = tokens_;
+    auto tokens = list.tokens();
     tokens.fontSize *= 8.f / 7;
-    if (contrast_) {
-        tokens.background = colors_.surface;
-        tokens.foreground = colors_.onSurface;
-    }
     list.set_tokens(tokens);
     list.set_row_renderer(detail::rows(list, *this, &list));
     list.set_separator_renderer([colors = colors_, contrast = contrast_]
