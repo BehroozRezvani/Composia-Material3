@@ -151,6 +151,36 @@ void buttons(Application& app) {
     Theme{Appearance{.highContrast = true, .colors = {.highlight = 0x55aa22}}, custom}.apply(*button);
     require(pixel(app, tree, 18, 20) == 0x55aa22, "Contrast palette did not override the custom scheme");
 }
+
+void choices(Application& app) {
+    const Theme theme{Appearance{.animations = false}};
+    auto box = std::make_shared<ui::Toggle>(L"Notifications", true);
+    ElementTree tree(box);
+    tree.set_background(theme.colors().surface);
+    tree.set_viewport({200, 40});
+    theme.apply(*box);
+    require(pixel(app, tree, 14, 15) == theme.colors().primary, "Selected checkbox");
+    theme.apply(*box, material3::ToggleStyle::toggleSwitch);
+    require(pixel(app, tree, 40, 20) == theme.colors().onPrimary &&
+            pixel(app, tree, 16, 20) == theme.colors().primary, "Switch on position");
+    tree.focus(box.get());
+    tree.key({VK_SPACE, true});
+    tree.key({VK_SPACE, false});
+    require(!box->checked() && pixel(app, tree, 20, 20) == theme.colors().outline, "Keyboard switch");
+    Theme{Appearance{.highContrast = true,
+        .colors = {.window = 0x111111, .windowText = 0xffffff, .buttonFace = 0xffffff, .buttonText = 0}}}.apply(*box);
+    tree.set_background(0x111111);
+    require(pixel(app, tree, 44, 4, 96, 116, 32) > 0xaaaaaa, "Contrast toggle label on the window surface");
+    auto group = std::make_shared<ui::RadioGroup>(L"Sort", std::vector<std::wstring>{L"Date", L"Size"});
+    ElementTree radios(group);
+    radios.set_viewport({180, 80});
+    theme.apply(*group);
+    radios.update_layout();
+    radios.focus(group.get());
+    radios.key({VK_DOWN, true});
+    require(group->selected() == 1 && pixel(app, radios, 20, 60) == theme.colors().primary,
+            "Radio indicator lost the keyboard selection");
+}
 }
 
 int main(int argc, char** argv) try {
@@ -159,6 +189,7 @@ int main(int argc, char** argv) try {
     motion();
     motion_lifetime();
     buttons(app);
+    choices(app);
     app.close();
     return 0;
 } catch (const winrt::hresult_error& error) {

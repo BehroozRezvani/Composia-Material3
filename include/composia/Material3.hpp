@@ -33,6 +33,8 @@ struct ColorScheme {
 
 enum class ButtonStyle { filled, tonal, outlined, text, elevated };
 
+enum class ToggleStyle { checkBox, toggleSwitch };
+
 // A snapshot of the UI thread's appearance. Renderers keep their own values.
 // Windows contrast colors take precedence over a supplied scheme.
 class Theme {
@@ -45,6 +47,8 @@ public:
     [[nodiscard]] bool animations() const noexcept { return animations_; }
 
     void apply(controls::Button&, ButtonStyle = ButtonStyle::filled) const;
+    void apply(controls::Toggle&, ToggleStyle = ToggleStyle::checkBox) const;
+    void apply(controls::RadioGroup&) const;
 private:
     ColorScheme colors_;
     controls::StyleTokens tokens_;
