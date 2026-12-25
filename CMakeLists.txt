@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(ComposiaMaterial3 VERSION 0.1.0 LANGUAGES CXX)
 
+option(COMPOSIA_MATERIAL3_GALLERY "Build the interactive control gallery" ${PROJECT_IS_TOP_LEVEL})
 option(COMPOSIA_MATERIAL3_TESTS "Build renderer tests" ${PROJECT_IS_TOP_LEVEL})
 option(COMPOSIA_MATERIAL3_INSTALL "Install the library and CMake package" ${PROJECT_IS_TOP_LEVEL})
 
@@ -34,12 +35,20 @@ target_include_directories(ComposiaMaterial3 PUBLIC
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_link_libraries(ComposiaMaterial3 PUBLIC Composia::Controls PRIVATE dxguid dwmapi)
 
+if(COMPOSIA_MATERIAL3_GALLERY)
+    add_executable(material3-gallery WIN32 gallery/main.cpp ${COMPOSIA_MANIFEST})
+    target_link_libraries(material3-gallery PRIVATE Composia::Material3)
+endif()
+
 if(COMPOSIA_MATERIAL3_TESTS)
     enable_testing()
     add_executable(material3-tests tests/main.cpp ${COMPOSIA_MANIFEST})
     target_link_libraries(material3-tests PRIVATE Composia::Material3)
     add_test(NAME material3 COMMAND material3-tests)
     add_test(NAME material3-warp COMMAND material3-tests --warp)
+    if(TARGET material3-gallery)
+        add_test(NAME gallery COMMAND material3-gallery --smoke)
+    endif()
     option(COMPOSIA_MATERIAL3_DESKTOP_TESTS "Run popup tests on an isolated desktop" OFF)
     if(COMPOSIA_MATERIAL3_DESKTOP_TESTS)
         add_test(NAME material3-popup COMMAND material3-tests --desktop)
