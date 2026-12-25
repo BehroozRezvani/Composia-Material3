@@ -37,6 +37,8 @@ enum class ToggleStyle { checkBox, toggleSwitch };
 
 enum class ProgressStyle { bar, ring };
 
+enum class TextStyle { body, label, title, headline };
+
 // A snapshot of the UI thread's appearance. Renderers keep their own values.
 // Windows contrast colors take precedence over a supplied scheme.
 class Theme {
@@ -60,6 +62,10 @@ public:
     void apply(controls::Picker&) const;
     void apply(controls::ContextMenu&) const;
     void apply(controls::AutoSuggest&) const;
+    void apply(Text&, TextStyle = TextStyle::body) const;
+    // Apply variants after styling the tree. Style newly inserted controls as they are created.
+    void apply_tree(Element&) const;
+    void apply(ElementWindow&) const;
 private:
     ColorScheme colors_;
     controls::StyleTokens tokens_;

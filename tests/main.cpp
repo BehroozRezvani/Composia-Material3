@@ -384,6 +384,23 @@ void popups(Application& app) {
     require(picker->popup().tokens().background == theme.colors().surfaceContainer &&
             suggestions.popup().tokens().background == theme.colors().surfaceContainer, "Popup surface role");
 }
+
+void window_theme(Application& app) {
+    auto panel = std::make_shared<Element>(ElementLayout{ElementLayout::Kind::stack});
+    auto title = std::make_shared<Text>(L"Material 3", Text::Style{.wrap = true});
+    auto button = std::make_shared<ui::Button>(L"Apply", [] {});
+    panel->add(title);
+    panel->add(button);
+    ElementWindow window(app, L"Theme", 260, 140, panel);
+    Theme theme{Appearance{.dark = true, .textScale = 1.25f}};
+    theme.apply(window);
+    require(button->tokens() == theme.tokens() && title->style().fontSize == 20, "Tree styling");
+    theme.apply(*title, material3::TextStyle::headline);
+    require(title->style().fontSize == 40 && title->style().wrap &&
+            title->style().foreground == theme.colors().onSurface, "Headline or application wrapping");
+    Theme{Appearance{.highContrast = true, .colors = {.windowText = 0x258799}}}.apply(window);
+    require(title->style().foreground == 0x258799, "High contrast text");
+}
 }
 
 int main(int argc, char** argv) try {
@@ -399,6 +416,7 @@ int main(int argc, char** argv) try {
     scrollbars(app);
     rows(app);
     popups(app);
+    window_theme(app);
     app.close();
     return 0;
 } catch (const winrt::hresult_error& error) {
