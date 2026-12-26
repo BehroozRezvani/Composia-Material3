@@ -6,8 +6,8 @@ use Direct2D and DirectWrite. Text uses Roboto when installed and Segoe UI other
 
 ## Installation
 
-Add this after your Composia setup and `add_executable`. Replace `my_app`
-with your target name.
+In an existing Composia app, add this after `add_executable`. Replace
+`my_app` with your target name.
 
 ```cmake
 include(FetchContent)
@@ -20,14 +20,14 @@ FetchContent_MakeAvailable(ComposiaMaterial3)
 target_link_libraries(my_app PRIVATE Composia::Material3)
 ```
 
-The theme uses Composia 0.4. It reuses your `Composia::Controls` target or an
-installed SDK and fetches a tested revision if neither is available.
+The theme requires Composia 0.4. CMake reuses your `Composia::Controls` target
+or installed SDK and fetches a tested revision if neither is available.
 
 <details>
 <summary>Starting a new app</summary>
 
 Use [Composia's Windows toolchain](https://github.com/BehroozRezvani/Composia#requirements).
-Put these files next to your `main.cpp`.
+Save the [usage example](#usage) as `main.cpp` and put these files beside it.
 
 `vcpkg.json`
 
@@ -60,6 +60,7 @@ cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_BUILD_TYPE=Re
   "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
   -DVCPKG_TARGET_TRIPLET=x64-windows-static
 cmake --build build
+./build/my_app.exe
 ```
 
 </details>
@@ -68,33 +69,48 @@ cmake --build build
 
 ## Usage
 
-Apply the theme to an `ElementWindow` before showing it. Set individual styles
-afterwards. Keep the connection alive to follow Windows appearance changes.
+Apply the theme to the window first, then set individual control styles.
+Keep the connection alive to follow Windows appearance changes.
 
 ```cpp
+#include <composia/Application.hpp>
+#include <composia/ElementWindow.hpp>
 #include <composia/Material3.hpp>
+#include <memory>
 
-namespace md = composia::material3;
+namespace look = composia::material3;
 
-auto style = [&](const composia::Appearance& appearance) {
-    md::Theme theme{appearance};
-    theme.apply(window);
-    theme.apply(*save, md::ButtonStyle::filled);
-    theme.apply(*sync, md::ToggleStyle::toggleSwitch);
-};
-style(app.appearance());
-auto follow = app.on_appearance_changed(style);
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int show) {
+    using namespace composia;
+    Application app;
+    auto sync = std::make_shared<controls::Toggle>(L"Automatic sync");
+    auto panel = std::make_shared<Element>(ElementLayout{
+        .kind = ElementLayout::Kind::stack, .padding = layout::Insets::all(20)});
+    panel->add(sync);
+    ElementWindow window(app, L"Settings", 320, 160, panel);
+
+    auto style = [&](const Appearance& appearance) {
+        look::Theme theme{appearance};
+        theme.apply(window);
+        theme.apply(*sync, look::ToggleStyle::toggleSwitch);
+    };
+    style(app.appearance());
+    auto follow = app.on_appearance_changed(style);
+    window.show(show);
+    return app.run();
+}
 ```
 
-Use `theme.apply_tree(*panel)` for a subtree. Apply the theme directly to new
-controls, context menus and suggestion controllers. Pass a [color scheme](include/composia/Material3.hpp)
-as the second argument to `Theme` to customize the default purple palette.
-Windows contrast colors take priority.
+Use `theme.apply_tree(*panel)` for a subtree. Style controls added later,
+context menus and suggestion controllers directly with `theme.apply`.
+Pass a [color scheme](include/composia/Material3.hpp) as the second argument
+to `Theme` to customize the default purple palette. Windows contrast colors
+take priority.
 
 ## Gallery
 
 With WIL and C++/WinRT on your CMake search path, run these commands
-in an x64 Visual Studio developer shell.
+in an x64 Visual Studio developer shell from the theme checkout.
 
 ```powershell
 cmake -S . -B out/build -G Ninja -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_BUILD_TYPE=Release
