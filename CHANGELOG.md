@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Allow `Theme::apply` to style child windows.
+
 ## 0.1.0 - 2026-12-25
 
 - Add a vcpkg overlay for `composia-material3` and its Composia 0.4 dependency.
