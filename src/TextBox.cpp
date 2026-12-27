@@ -38,12 +38,12 @@ void Theme::apply(TextBox& box) const {
         (ScopedSurfaceDraw& draw, TextBox& editor) mutable {
         const auto s = controls::state_of(editor);
         const detail::Paint p{draw, t, s, colors, contrast};
-        // Rich Edit uses equal insets for text, caret and hit testing. Reserve
-        // the caption strip on all edges so the value stays centered in its frame.
+        // Keep Rich Edit's symmetric padding for text and hit testing.
+        // Only the vertical caption space belongs outside the frame.
         const float inset = editor.options().name.empty() ? 0 : detail::caption_inset(t);
         const auto b = editor.bounds();
-        detail::outlined_field(p, {inset, inset, b.width - 2 * inset, b.height - 2 * inset},
-                               label, editor.options().name);
+        detail::outlined_field(p, {0, inset, b.width, b.height - 2 * inset},
+                               label, editor.options().name, editor.options().padding);
         if (s.disabled) {
             disabled_text(draw, editor, t.disabled);
         } else {

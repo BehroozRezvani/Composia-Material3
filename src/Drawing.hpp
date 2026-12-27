@@ -50,7 +50,7 @@ struct Paint {
 };
 
 float caption_inset(const StyleTokens&);
-void outlined_field(const Paint&, Rect, Label&, std::wstring_view caption);
+void outlined_field(const Paint&, Rect, Label&, std::wstring_view caption, float lead = 16);
 
 inline Rect bounds(const Element& element) {
     const auto b = element.bounds();

@@ -280,6 +280,13 @@ void editing(Application& app) {
     tree.focus(box.get());
     require(pixel(app, tree, 100, 8) == theme.colors().primary &&
             pixel(app, tree, 100, 63) == theme.colors().primary, "The focus outline is missing");
+    require(pixel(app, tree, 0, 36) == theme.colors().primary &&
+            pixel(app, tree, 199, 36, 144) == theme.colors().primary,
+            "The floating caption narrowed the text box frame");
+    const float lead = box->options().padding;
+    require(pixel(app, tree, lead - 6, 8) == theme.colors().primary &&
+            pixel(app, tree, lead - 2, 8) == theme.colors().surface,
+            "The caption notch should begin four DIPs before the text");
     box->set_enabled(false);
     require(pixel(app, tree, 100, 63) == theme.tokens().disabled, "Disabled outline");
     box->set_text(L"");
