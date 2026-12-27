@@ -1,8 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 - 2026-12-27
 
+Upgrade from 0.1.0 for fresh installs. Its pinned Composia revision is no longer available.
+
+- Draw focus on lists, scroll views and contrast-mode dropdowns. Set a custom
+  list renderer after applying the theme.
+- Size progress rings, align text fields and update slider and switch states.
+- Limit animated row repaints to the affected rows.
+- Use Composia 21fb0ca for source builds and vcpkg. Build the overlay from its checkout.
 - Allow `Theme::apply` to style child windows.
+- Honor `FETCHCONTENT_SOURCE_DIR_COMPOSIA` before searching for an installed SDK.
 
 ## 0.1.0 - 2026-12-25
 
