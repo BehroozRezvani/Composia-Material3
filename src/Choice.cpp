@@ -2,11 +2,23 @@
 #include "Motion.hpp"
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace composia::material3 {
 namespace {
 using namespace detail;
 enum class Choice { box, track, radio };
+
+std::optional<float> drag_position(const auto& toggle) {
+    if constexpr (requires { toggle.drag_position(); }) { return toggle.drag_position(); }
+    return {};
+}
+
+void switch_drag(auto& toggle, bool enabled) {
+    if constexpr (requires { toggle.set_drag_travel(0.f); }) {
+        toggle.set_drag_travel(enabled ? 20.f : 0.f);
+    }
+}
 
 void choice(controls::Control& control, const Theme& theme, Choice kind) {
     const float left = kind == Choice::track ? 68 : 44;
@@ -18,7 +30,9 @@ void choice(controls::Control& control, const Theme& theme, Choice kind) {
         const auto r = bounds(c);
         const float y = r.height / 2;
         auto f = motion.frame();
-        const float amount = check.to(f, s.selected ? 1.f : 0.f, kind == Choice::track ? normal : fast);
+        const auto drag = kind == Choice::track ? drag_position(static_cast<const controls::Toggle&>(c)) : std::nullopt;
+        if (drag) { check = Transition{*drag}; }
+        const float amount = drag ? *drag : check.to(f, s.selected ? 1.f : 0.f, kind == Choice::track ? normal : fast);
         const auto ink = s.disabled ? t.disabled : s.selected ? t.accent : colors.onSurfaceVariant;
         if (kind == Choice::track) {
             const auto outline = contrast ? colors.outline : t.border;
@@ -72,6 +86,7 @@ void choice(controls::Control& control, const Theme& theme, Choice kind) {
 
 void Theme::apply(controls::Toggle& toggle, ToggleStyle style) const {
     toggle.set_tokens(tokens_);
+    switch_drag(toggle, style == ToggleStyle::toggleSwitch);
     choice(toggle, *this, style == ToggleStyle::toggleSwitch ? Choice::track : Choice::box);
 }
 

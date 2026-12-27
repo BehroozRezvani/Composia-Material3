@@ -155,6 +155,37 @@ void buttons(Application& app) {
     require(pixel(app, tree, 18, 20) == 0x55aa22, "Contrast palette did not override the custom scheme");
 }
 
+template<class Toggle>
+void switch_drag(Application& app, ElementTree& tree, const std::shared_ptr<Toggle>& box, const Theme& theme) {
+    if constexpr (requires { box->drag_position(); }) {
+        using Kind = PointerEvent::Kind;
+        const auto send = [&](Kind kind, float x) {
+            tree.pointer({kind, {x, 20}, PointerEvent::Button::left});
+        };
+        int changes{};
+        auto connection = box->on_change([&](bool) { ++changes; });
+        send(Kind::down, 20);
+        send(Kind::move, 36);
+        require(box->drag_position() && !box->checked() && changes == 0 &&
+                pixel(app, tree, 46, 20) == theme.colors().onSurfaceVariant,
+                "Dragging a switch did not move its thumb independently of its value");
+        tree.key({VK_ESCAPE, true});
+        send(Kind::up, 40);
+        require(!box->drag_position() && !box->checked() && changes == 0, "Escape committed a switch drag");
+        send(Kind::down, 20);
+        send(Kind::move, 40);
+        send(Kind::up, 220);
+        require(box->checked() && changes == 1, "Releasing outside the track lost the switch drag");
+        theme.apply(*box);
+        send(Kind::down, 40);
+        send(Kind::move, 20);
+        require(!box->drag_position(), "Checkbox kept the switch gesture");
+        send(Kind::up, 20);
+        tree.pointer_leave();
+        box->set_checked(false);
+    }
+}
+
 void choices(Application& app) {
     const Theme theme{Appearance{.animations = false}};
     auto box = std::make_shared<ui::Toggle>(L"Notifications", true);
@@ -182,6 +213,7 @@ void choices(Application& app) {
     tree.key({VK_SPACE, true});
     tree.key({VK_SPACE, false});
     require(!box->checked() && pixel(app, tree, 20, 20) == theme.colors().outline, "Keyboard switch");
+    switch_drag(app, tree, box, theme);
     Theme{Appearance{.highContrast = true,
         .colors = {.window = 0x111111, .windowText = 0xffffff, .buttonFace = 0xffffff, .buttonText = 0}}}.apply(*box);
     tree.set_background(0x111111);
