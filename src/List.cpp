@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace composia::material3 {
 namespace detail {
@@ -30,7 +31,8 @@ void chevron(Paint p, float x, float y, bool expanded, Brush ink) {
 // of model size. A popup starts with its current selection on every open.
 controls::List::RowRenderer rows(const controls::List& list, const Theme& theme, controls::List* view) {
     return [&list, view, colors = theme.colors(), contrast = theme.high_contrast(),
-            motion = Motion{view && theme.animations()}, cache = std::array<Row, 32>{}]
+            motion = Motion{view && theme.animations()}, damage = std::shared_ptr<Rect>{},
+            cache = std::array<Row, 32>{}]
         (ScopedSurfaceDraw& draw, std::size_t i, std::wstring_view text, layout::Size size, State s, const StyleTokens& t) mutable {
         const Paint p{draw, t, s, colors, contrast};
         auto& row = cache[i % cache.size()];
@@ -52,7 +54,26 @@ controls::List::RowRenderer rows(const controls::List& list, const Theme& theme,
             if (s.selected && menu) { p.fill(r, radius, p.brush(t.foreground, .08f)); }
             p.layer(r, radius, t.foreground);
         }
-        if (frame.moving && view) { motion.request([view] { view->invalidate(); }); }
+        if (frame.moving && view) {
+            // Selection changes can animate several rows in the same paint.
+            // Coalesce their extents before the renderer's single timer fires.
+            if (!damage) { damage = std::make_shared<Rect>(); }
+            const auto box = list.row_bounds(i);
+            // A large document's single-precision row top can round either way.
+            // Cover its rounding interval before invalidating in viewport DIPs.
+            const float slack = box.y - std::nextafter(box.y, 0.f);
+            const float top = static_cast<float>(box.y - list.scroll_offset()) - slack;
+            const float height = size.height + 2 * slack;
+            if (damage->height == 0) {
+                *damage = {0, top, size.width, height};
+            } else {
+                const float bottom = std::max(damage->y + damage->height, top + height);
+                damage->y = std::min(damage->y, top);
+                damage->height = bottom - damage->y;
+                damage->width = std::max(damage->width, size.width);
+            }
+            motion.request([view, damage] { view->invalidate(std::exchange(*damage, Rect{})); });
+        }
         const auto ink = contrast ? p.text(hot) : selected && !s.disabled ? p.brush(colors.onSecondaryContainer) : p.text();
         const auto& items = list.items();
         constexpr float margin = 16;

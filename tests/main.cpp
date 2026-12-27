@@ -81,9 +81,10 @@ void motion() {
 
 // Pump the desktop dispatcher until a renderer damages the tree. A missing tick
 // fails on the deadline, independent of the machine's frame rate.
-void next_frame(ElementTree& tree) {
+layout::Rect next_frame(ElementTree& tree) {
     const auto deadline = GetTickCount64() + 3000;
-    while (!tree.take_dirty_bounds()) {
+    for (;;) {
+        if (auto dirty = tree.take_dirty_bounds()) { return *dirty; }
         require(GetTickCount64() < deadline, "An animation did not request another frame");
         MsgWaitForMultipleObjectsEx(0, nullptr, 30, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
         MSG message{};
@@ -368,6 +369,34 @@ void rows(Application& app) {
     tree.set_background(theme.colors().surface);
     require(pixel(app, tree, 120, 24) == theme.colors().secondaryContainer &&
             list->realized_count() < 10, "Selection fill or virtualization");
+    // The old and new selection share a single frame request. No other rows moved.
+    Theme{Appearance{}}.apply(*list);
+    pixel(app, tree, 120, 24);
+    list->select(1);
+    (void)tree.take_dirty_bounds();
+    pixel(app, tree, 120, 24);
+    const auto changed = next_frame(tree);
+    require(changed.contains(120, 24) && changed.contains(120, 72) && !changed.contains(120, 120),
+            "Selection motion damaged the wrong rows");
+
+    // Multiplying this index by the row height rounds up by 16 DIPs as a float.
+    constexpr std::size_t distant = 7'000'001;
+    auto longList = std::make_shared<ui::List>(L"Files",
+        ui::Items{distant + 10, [](std::size_t i) { return std::to_wstring(i); }}, 48, 144);
+    Theme{Appearance{}}.apply(*longList);
+    ElementTree scrolled(longList);
+    scrolled.set_viewport({240, 144});
+    scrolled.update_layout();
+    longList->set_scroll_offset(distant * 48.);
+    pixel(app, scrolled, 120, 24);
+    longList->select(distant);
+    (void)scrolled.take_dirty_bounds();
+    pixel(app, scrolled, 120, 24);
+    const auto area = next_frame(scrolled);
+    require(area.contains(120, 3) && area.contains(120, 45) && !area.contains(120, 120),
+            "A scrolled selection missed part of the row");
+
+    theme.apply(*list);
     list->set_items(ui::Items::strings({L"London", L"Prague"}));
     list->select(1);
     require(pixel(app, tree, 120, 72) == theme.colors().secondaryContainer, "Selection after replacing rows");
