@@ -166,6 +166,18 @@ void choices(Application& app) {
     theme.apply(*box, material3::ToggleStyle::toggleSwitch);
     require(pixel(app, tree, 40, 20) == theme.colors().onPrimary &&
             pixel(app, tree, 16, 20) == theme.colors().primary, "Switch on position");
+    tree.pointer({PointerEvent::Kind::move, {40, 20}});
+    require(pixel(app, tree, 40, 20) == theme.colors().primaryContainer, "Hovered switch handle");
+    tree.pointer_leave();
+    auto scheme = theme.colors();
+    scheme.surface = 0xffffff;
+    scheme.onSurface = 0;
+    Theme{Appearance{.animations = false}, scheme}.apply(*box, material3::ToggleStyle::toggleSwitch);
+    box->set_enabled(false);
+    require(pixel(app, tree, 40, 20) == scheme.surface &&
+            pixel(app, tree, 16, 20) == 0xe0e0e0, "Disabled switch should use a 12% track and opaque handle");
+    box->set_enabled(true);
+    theme.apply(*box, material3::ToggleStyle::toggleSwitch);
     tree.focus(box.get());
     tree.key({VK_SPACE, true});
     tree.key({VK_SPACE, false});

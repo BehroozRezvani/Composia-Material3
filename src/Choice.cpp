@@ -23,16 +23,23 @@ void choice(controls::Control& control, const Theme& theme, Choice kind) {
         if (kind == Choice::track) {
             const auto outline = contrast ? colors.outline : t.border;
             const Rect track{4, y - 16, 52, 32};
-            const auto base = s.disabled ? t.disabled : s.selected ? t.accent : colors.surfaceContainerHighest;
-            if (!s.disabled || !contrast) { p.fill(track, 16, p.brush(base, s.disabled ? .12f : 1.f)); }
-            if (!s.selected || contrast || s.disabled) {
-                p.outline(track, 16, p.brush(s.disabled ? t.disabled : s.selected ? t.accent : outline), 2);
+            if (s.disabled && !contrast) {
+                p.fill(track, 16, p.brush(colors.surface));
+                p.fill(track, 16, p.brush(s.selected ? colors.onSurface : colors.surfaceContainerHighest, .12f));
+                if (!s.selected) { p.outline(track, 16, p.brush(colors.onSurface, .12f), 2); }
+            } else {
+                if (!s.disabled) { p.fill(track, 16, p.brush(s.selected ? t.accent : colors.surfaceContainerHighest)); }
+                if (!s.selected || contrast) {
+                    p.outline(track, 16, p.brush(s.disabled ? t.disabled : s.selected ? t.accent : outline), 2);
+                }
             }
             const float size = knob.to(f, s.pressed ? 28.f : s.selected ? 24.f : 16.f);
             const float x = std::lerp(20.f, 40.f, amount);
             p.layer({x - 20, y - 20, 40, 40}, 20, s.selected ? t.accent : t.foreground);
-            const auto color = s.disabled ? t.disabled : s.selected ? t.accentForeground :
-                s.hovered || s.pressed ? colors.onSurfaceVariant : outline;
+            const bool active = s.hovered || s.pressed || s.focusVisible;
+            const auto color = s.disabled ? (s.selected && !contrast ? colors.surface : t.disabled) :
+                s.selected ? (active && !contrast ? colors.primaryContainer : t.accentForeground) :
+                active ? colors.onSurfaceVariant : outline;
             p.fill({x - size / 2, y - size / 2, size, size}, size / 2, p.brush(color));
         } else {
             p.layer({0, y - 20, 40, 40}, 20, ink);
