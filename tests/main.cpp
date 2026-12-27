@@ -473,6 +473,9 @@ void rows(Application& app) {
     require(pixel(app, tree, 120, 72) == theme.colors().secondaryContainer, "Selection after device loss");
 }
 
+template<class Picker>
+constexpr bool hasPadding = requires(typename Picker::PopupPresentation p) { p.verticalPadding; };
+
 void popups(Application& app) {
     const Theme theme{Appearance{.animations = false}};
     auto picker = std::make_shared<ui::Dropdown>(L"Theme", ui::Items::strings({L"System", L"Light", L"Dark"}));
@@ -487,7 +490,8 @@ void popups(Application& app) {
     require(before == theme.colors().outline && pixel(app, tree, 120, 8) == before, "Dropdown frame shifted on selection");
     require(picker->open(), "Dropdown did not open");
     const auto b = picker->popup().viewport_bounds();
-    require(b.width == 200 && b.y == 64 && b.height == 144 && picker->focused(),
+    constexpr float padding = hasPadding<ui::Dropdown> ? 8 : 0;
+    require(b.width == 200 && b.y == 64 + padding && b.height == 144 && picker->focused(),
             "The menu did not start below its field");
     require(pixel(app, tree, 116, 88) == theme.colors().secondaryContainer, "The selected row is missing");
     tree.key({VK_DOWN, true});
@@ -571,6 +575,10 @@ void desktop(Application& app) {
         require(popup && popup->is_open() && field->focused(), "Popup lost keyboard ownership");
         const auto list = field->popup().viewport_bounds();
         require(std::abs(list.width - 160) <= 1 && std::abs(list.height - 144) <= 1, "Detached list geometry");
+        if constexpr (hasPadding<ui::Dropdown>) {
+            require(list.y == 8 && std::abs(popup->client_bounds().height - 160) <= 1,
+                    "Detached popup did not inset its rows");
+        }
         SendMessageW(window.hwnd(), WM_KEYDOWN, VK_DOWN, 0);
         SendMessageW(window.hwnd(), WM_KEYDOWN, VK_ESCAPE, 0);
         require(!field->expanded() && field->selected() == 1, "Escape accepted an uncommitted selection");
@@ -579,6 +587,9 @@ void desktop(Application& app) {
     theme.apply(menu);
     require(menu.show(window, {20, 80}) && menu.list().tokens().background == theme.colors().surfaceContainer,
             "Menu did not inherit the popup surface");
+    if constexpr (hasPadding<ui::Dropdown>) {
+        require(menu.list().viewport_bounds().y == 8, "The first context command crowds the popup edge");
+    }
     menu.close();
 }
 }

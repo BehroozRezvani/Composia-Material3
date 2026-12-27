@@ -5,6 +5,7 @@
 #include <dwmapi.h>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace composia::material3 {
 namespace {
@@ -17,6 +18,15 @@ StyleTokens menu_tokens(const Theme& theme) {
     t.border = theme.colors().outlineVariant;
     t.fontSize *= 8.f / 7;
     return t;
+}
+
+// SDKs before separate vertical padding only support in-list margins.
+void menu_padding(auto& popup) {
+    if constexpr (requires { popup.set_vertical_padding(8.f); }) {
+        popup.set_vertical_padding(8);
+    } else if constexpr (requires { popup.verticalPadding; }) {
+        popup.verticalPadding = 8;
+    }
 }
 
 void arrow(const Paint& p, float x, float y, float turn, Brush ink) {
@@ -90,7 +100,7 @@ void Theme::apply(controls::Picker& picker) const {
     picker.set_popup_tokens(t);
     picker.set_popup_renderer({});
     picker.set_row_renderer(rows(picker.popup(), *this));
-    picker.set_popup_presentation({
+    controls::Picker::PopupPresentation style{
         .minimumRowHeight = 48 * tokens_.fontSize / 14,
         .paintHost = [t, colors = colors_, contrast = contrast_](ScopedSurfaceDraw& draw, layout::Size size) {
             const Paint p{draw, t, {}, colors, contrast};
@@ -119,16 +129,20 @@ void Theme::apply(controls::Picker& picker) const {
                 canvas.StartAnimation(L"Opacity", fade);
             }
         }
-    });
+    };
+    menu_padding(style);
+    picker.set_popup_presentation(std::move(style));
 }
 
 void Theme::apply(controls::ContextMenu& menu) const {
     menu.set_tokens(menu_tokens(*this));
+    menu_padding(menu);
     menu.set_row_renderer(rows(menu.list(), *this));
 }
 
 void Theme::apply(controls::AutoSuggest& suggestions) const {
     suggestions.set_tokens(menu_tokens(*this));
+    menu_padding(suggestions);
     suggestions.set_row_renderer(rows(suggestions.popup(), *this));
 }
 
