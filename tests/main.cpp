@@ -242,26 +242,29 @@ void ranges(Application& app) {
         theme.apply(*slider);
         ElementTree tree(slider);
         tree.set_background(theme.colors().surface);
-        tree.set_viewport(vertical ? layout::Size{40, 200} : layout::Size{200, 40});
-        require(pixel(app, tree, vertical ? 20 : 150, vertical ? 50 : 20) == theme.tokens().accent,
-                "The slider misplaced the thumb");
-        require((vertical ? slider->desired_size().width : slider->desired_size().height) >= 40,
-                "Slider did not reserve space for its halo");
-        const auto x = vertical ? 6.f : 150.f, y = vertical ? 50.f : 6.f;
-        require(pixel(app, tree, x, y) == theme.colors().surface, "Resting halo visible");
-        tree.pointer({PointerEvent::Kind::move, {10, 10}});
-        require(pixel(app, tree, x, y) != theme.colors().surface, "Missing slider state layer");
-        slider->set_value(vertical ? 50 : -50);
-        require(pixel(app, tree, vertical ? 20 : 10, vertical ? 10 : 20) != theme.colors().primary,
-                "Endpoint did not show hover");
-        require(pixel(app, tree, vertical ? 6 : 1, vertical ? 1 : 6) == theme.colors().surface,
-                "Slider halo clipped at the endpoint");
+        tree.set_viewport(vertical ? layout::Size{48, 200} : layout::Size{200, 48});
+        const auto sample = [&](float at, float across) {
+            return pixel(app, tree, vertical ? across : at, vertical ? 199 - at : across);
+        };
+        require(sample(150, 5) == theme.colors().primary && sample(153, 24) == theme.colors().surface,
+                "The slider handle or its gap moved off the value");
+        require((vertical ? slider->desired_size().width : slider->desired_size().height) >= 44,
+                "The slider clipped its handle");
+        require(sample(100, 17) == theme.colors().primary && sample(170, 17) == theme.colors().secondaryContainer,
+                "The split slider tracks did not use the Material roles");
+        require(sample(191, 24) == theme.colors().onSecondaryContainer, "The slider stop dot disappeared");
+        tree.pointer({PointerEvent::Kind::down, vertical ? layout::Point{24, 50} : layout::Point{150, 24},
+                      PointerEvent::Button::left});
+        require(sample(150, 24) == theme.colors().primary && sample(151, 24) == theme.colors().surface,
+                "The pressed handle did not narrow");
+        tree.pointer({PointerEvent::Kind::up, vertical ? layout::Point{24, 50} : layout::Point{150, 24},
+                      PointerEvent::Button::left});
         tree.pointer_leave();
-        require(pixel(app, tree, vertical ? 20 : 1, vertical ? 1 : 20) == theme.colors().primary,
-                "Shrinking the halo moved the endpoint");
+        slider->set_value(-50);
+        require(sample(1, 24) == theme.colors().primary, "The handle moved beyond the endpoint");
         Theme{Appearance{.highContrast = true, .animations = false,
             .colors = {.window = 0, .windowText = 0xffffff, .buttonFace = 0xffffff, .buttonText = 0}}}.apply(*slider);
-        if (vertical) { slider->set_value(-50); }
+        slider->set_value(-50);
         require(pixel(app, tree, vertical ? 20 : 150, vertical ? 50 : 20) == 0xffffff, "Contrast slider track");
         auto splitter = std::make_shared<ui::Splitter>(L"Divider", 0, 200, 100, axis);
         theme.apply(*splitter);

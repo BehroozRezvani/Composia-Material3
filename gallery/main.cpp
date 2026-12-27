@@ -98,7 +98,7 @@ int gallery(Application& app, int show, bool smoke) {
 
     auto progress = card(L"Slider and progress");
     auto slider = std::make_shared<ui::Slider>(L"Progress", 0, 100, 65);
-    slider->set_preferred_size({120, 40});
+    slider->set_preferred_size({120, 48});
     auto percent = std::make_shared<Text>(L"65%");
     auto track = row(16);
     slider->set_flex_grow(1);
