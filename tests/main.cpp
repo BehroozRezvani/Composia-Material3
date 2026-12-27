@@ -343,7 +343,8 @@ void editing(Application& app) {
 void keyboard_focus(Application& app) {
     const Theme theme{Appearance{.highContrast = true,
         .colors = {.window = 0, .windowText = 0xffffff, .buttonFace = 0, .buttonText = 0xffffff}}};
-    const auto check = [&](const std::shared_ptr<ui::ScrollView>& view) {
+    const auto check = [&](const auto& view) {
+        view->set_renderer([](auto&&...) { throw std::runtime_error("Reapplying the theme kept the old background"); });
         ElementWindow window(app, L"Focus", 240, 100, view);
         auto& tree = window.elements();
         theme.apply(window);
@@ -353,6 +354,20 @@ void keyboard_focus(Application& app) {
         SendMessageW(window.hwnd(), WM_KEYDOWN, VK_SHIFT, 0);
         require(view->focus_visible() && pixel(app, tree, 90, 0) != idle,
                 "Keyboard focus was hidden by the scroll content");
+        if constexpr (requires { view->set_overlay_renderer({}); }) {
+            if (view->scroll_limit() == 0) { return; }
+            theme.apply(*view);
+            require(pixel(app, tree, 177, 14) != pixel(app, tree, 177, 36),
+                    "The focus border covered the scrollbar thumb");
+            view->set_scrollbar(false);
+            require(pixel(app, tree, 90, 0) != idle, "Hiding the scrollbar hid the focus ring");
+            view->set_scrollbar(true);
+            tree.set_viewport({180, 400});
+            require(pixel(app, tree, 90, 0) != idle && view->scroll_limit() == 0,
+                    "The focus ring disappeared when the content fit");
+            tree.focus(nullptr);
+            require(pixel(app, tree, 90, 0) == idle, "The scroll view kept its focus ring after losing focus");
+        }
     };
     check(std::make_shared<ui::List>(L"Empty", ui::Items::strings({}), 48, 48));
     auto list = std::make_shared<ui::List>(L"Files", ui::Items::strings({L"Readme"}), 48, 48);

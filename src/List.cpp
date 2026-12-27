@@ -116,6 +116,18 @@ controls::List::RowRenderer rows(const controls::List& list, const Theme& theme,
 }
 }
 
+namespace {
+// Older 0.4 SDKs can only paint above children through the scrollbar.
+void set_focus_renderer(auto& view, controls::Control::Renderer paint) {
+    if constexpr (requires { view.set_overlay_renderer({}); }) {
+        view.set_renderer({});
+        view.set_overlay_renderer(std::move(paint));
+    } else {
+        view.set_renderer(std::move(paint));
+    }
+}
+}
+
 void Theme::apply(controls::ScrollView& view) const {
     auto tokens = tokens_;
     if (contrast_) {
@@ -127,7 +139,7 @@ void Theme::apply(controls::ScrollView& view) const {
         const auto* list = dynamic_cast<const controls::List*>(&view);
         return s.focusVisible && (!list || !list->current());
     };
-    view.set_renderer([colors = colors_, contrast = contrast_, showFocus, &owner = view, outlined = false]
+    set_focus_renderer(view, [colors = colors_, contrast = contrast_, showFocus, &owner = view, outlined = false]
         (ScopedSurfaceDraw& draw, const controls::Control& c, controls::State s, const controls::StyleTokens& t) mutable {
         const auto& view = static_cast<const controls::ScrollView&>(c);
         const bool show = showFocus(view, s);
@@ -171,7 +183,7 @@ void Theme::apply(controls::ScrollView& view) const {
                                           : layout::Rect{0, b.height - 9, b.width, 9});
             }, frame.moving ? 16 : static_cast<int>(std::ceil(hold)));
         }
-        // This pass runs over opaque children, even while the thumb is hidden.
+        // Paint the cue under the thumb so it still shows the scroll position.
         if (showFocus(view, p.state)) { p.focus(detail::bounds(view)); }
         if (alpha <= 0) { return; }
         if (expand > 0) {
