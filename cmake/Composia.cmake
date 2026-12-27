@@ -1,5 +1,5 @@
 # Prefer the application's target, then an installed SDK, then the tested source revision.
-if(NOT TARGET Composia::UI)
+if(NOT TARGET Composia::UI AND NOT FETCHCONTENT_SOURCE_DIR_COMPOSIA)
     find_package(Composia 0.4 CONFIG QUIET COMPONENTS Controls)
     if(TARGET Composia::Controls)
         # An SDK sets this in directory scope. A source build uses the cache.
@@ -26,7 +26,7 @@ endif()
 include(FetchContent)
 FetchContent_Declare(composia
     GIT_REPOSITORY https://github.com/BehroozRezvani/Composia.git
-    GIT_TAG c0cc037039e4a25ab414a8d75d3b6f2bd3847585
+    GIT_TAG 21fb0ca939c7c0011109efbc23b76b7b7962b673
     GIT_SUBMODULES "")
 
 # An installed theme must be able to resolve its public dependency.
