@@ -249,12 +249,12 @@ void progress(Application& app) {
     const Theme look{Appearance{.animations = false}};
     look.apply(*bar);
     require(pixel(app, tree, 25, 6) == look.colors().primary &&
-            pixel(app, tree, 70, 6) == look.colors().primaryContainer &&
+            pixel(app, tree, 70, 6) == look.colors().secondaryContainer &&
             pixel(app, tree, 98, 6) == look.colors().primary, "Progress track or stop indicator");
     tree.set_viewport({40, 40});
     look.apply(*bar, material3::ProgressStyle::ring);
     require(pixel(app, tree, 38, 20) == look.colors().primary &&
-            pixel(app, tree, 2, 20) != look.colors().primary, "Ring range or direction");
+            pixel(app, tree, 2, 20) == look.colors().secondaryContainer, "Ring range or direction");
     bar->set_value(std::nullopt);
     require(pixel(app, tree, 20, 20) == look.colors().primary, "Stationary busy cue");
     for (auto style : {material3::ProgressStyle::bar, material3::ProgressStyle::ring}) {
