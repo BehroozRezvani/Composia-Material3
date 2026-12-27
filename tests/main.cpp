@@ -230,6 +230,19 @@ void ranges(Application& app) {
 }
 
 void progress(Application& app) {
+    auto column = std::make_shared<Element>(ElementLayout{ElementLayout::Kind::stack});
+    auto meter = std::make_shared<ui::Progress>(L"Read", 0, 100, 50);
+    column->add(meter);
+    ElementTree stack(column);
+    stack.set_viewport({96, 100});
+    const Theme sized{Appearance{}};
+    sized.apply(*meter, material3::ProgressStyle::ring);
+    stack.update_layout();
+    require(meter->bounds().height == 40, "An unsized progress ring should reserve 40 DIPs");
+    sized.apply(*meter);
+    stack.update_layout();
+    require(meter->bounds().height == 4, "The linear bar kept the ring's minimum height");
+
     auto bar = std::make_shared<ui::Progress>(L"Copy", 20, 80, 50);
     ElementTree tree(bar);
     tree.set_viewport({100, 12});
