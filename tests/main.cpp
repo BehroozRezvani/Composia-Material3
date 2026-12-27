@@ -459,6 +459,17 @@ void popups(Application& app) {
             trigger->desired_size().width > 150, "Menu outline, measurement or contrast face");
     button.pointer({PointerEvent::Kind::move, {100, 16}});
     require(pixel(app, button, 196, 16) == 0x003399, "High contrast menu hover");
+    auto contrastField = std::make_shared<ui::Dropdown>(L"Theme", ui::Items::strings({L"Blue"}));
+    ElementWindow pane(app, L"Focus", 240, 110, contrastField);
+    Theme{Appearance{.highContrast = true, .colors = {.window = 0, .windowText = 0xffffff,
+        .buttonFace = 0, .buttonText = 0xffffff}}}.apply(pane);
+    auto& form = pane.elements();
+    form.set_viewport({200, 64});
+    const auto unfocused = pixel(app, form, 120, 0);
+    form.focus(contrastField.get());
+    SendMessageW(pane.hwnd(), WM_KEYDOWN, VK_SHIFT, 0);
+    require(pixel(app, form, 120, 0) != unfocused, "No keyboard cue on the contrast dropdown");
+
     ui::ContextMenu menu(L"Edit", ui::Items::strings({L"Copy"}));
     theme.apply(menu);
     auto editor = std::make_shared<TextBox>(TextBox::Options{.name = L"Filter"});

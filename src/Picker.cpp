@@ -84,6 +84,7 @@ void Theme::apply(controls::Picker& picker) const {
             });
         }
         if (menu) { p.focus(r, r.height / 2); }
+        else if (contrast) { p.focus(r); }
     });
     const auto t = menu_tokens(*this);
     picker.set_popup_tokens(t);
