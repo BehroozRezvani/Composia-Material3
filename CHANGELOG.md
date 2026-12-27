@@ -4,6 +4,7 @@
 
 Upgrade from 0.1.0 for fresh installs. Its pinned Composia revision is no longer available.
 
+- Keep idle scrollbars visible when Windows is set to always show them.
 - Draw focus on lists, scroll views and contrast-mode dropdowns. Set a custom
   list renderer after applying the theme.
 - Size progress rings, align text fields and update slider and switch states.

@@ -1,6 +1,7 @@
 #include "Drawing.hpp"
 #include "Motion.hpp"
 #include "Rows.hpp"
+#include <winrt/Windows.UI.ViewManagement.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -8,6 +9,12 @@
 
 namespace composia::material3 {
 namespace detail {
+
+bool auto_hide_scrollbars() noexcept {
+    try { return winrt::Windows::UI::ViewManagement::UISettings{}.AutoHideScrollBars(); }
+    catch (const winrt::hresult_error&) { return true; }
+}
+
 namespace {
 struct Row {
     Label label, shortcut;
@@ -132,6 +139,7 @@ void Theme::apply(controls::ScrollView& view) const {
         }
     });
     view.set_scrollbar_renderer([&owner = view, colors = colors_, contrast = contrast_, showFocus,
+                                 autoHide = detail::auto_hide_scrollbars(),
                                  motion = detail::Motion{animations_ && !contrast_},
                                  width = detail::Transition{}, opacity = detail::Transition{},
                                  offset = std::optional<double>{}, wasActive = false, lastActive = detail::Time{}]
@@ -147,7 +155,7 @@ void Theme::apply(controls::ScrollView& view) const {
         wasActive = active;
         offset = view.scroll_offset();
         const float hold = 900 - detail::milliseconds(frame.now, lastActive);
-        const float alpha = opacity.to(frame, active || hold > 0 || !frame.enabled ? 1.f : 0.f);
+        const float alpha = opacity.to(frame, !autoHide || active || hold > 0 || !frame.enabled ? 1.f : 0.f);
         const float expand = width.to(frame, wide ? 1.f : 0.f);
         const float thickness = 2 + 4 * expand;
         const auto resize = [&](layout::Rect r) {
@@ -156,7 +164,7 @@ void Theme::apply(controls::ScrollView& view) const {
             else { r.y += r.height - thickness; r.height = thickness; }
             return r;
         };
-        if (frame.moving || (frame.enabled && !active && hold > 0)) {
+        if (frame.moving || (autoHide && frame.enabled && !active && hold > 0)) {
             motion.request([&owner, vertical] {
                 const auto b = owner.bounds();
                 owner.invalidate(vertical ? layout::Rect{b.width - 9, 0, 9, b.height}
