@@ -95,13 +95,22 @@ void Theme::apply(controls::ScrollView& view) const {
         tokens.foreground = colors_.onSurface;
     }
     view.set_tokens(tokens);
-    if (!dynamic_cast<controls::List*>(&view)) {
-        view.set_renderer([colors = colors_, contrast = contrast_]
-            (ScopedSurfaceDraw& draw, const controls::Control& c, controls::State s, const controls::StyleTokens& t) {
+    const auto showFocus = [](const controls::ScrollView& view, controls::State s) {
+        const auto* list = dynamic_cast<const controls::List*>(&view);
+        return s.focusVisible && (!list || !list->current());
+    };
+    view.set_renderer([colors = colors_, contrast = contrast_, showFocus, &owner = view, outlined = false]
+        (ScopedSurfaceDraw& draw, const controls::Control& c, controls::State s, const controls::StyleTokens& t) mutable {
+        const auto& view = static_cast<const controls::ScrollView&>(c);
+        const bool show = showFocus(view, s);
+        // Moving focus onto a heading can invalidate just that one row.
+        if (outlined && !show) { owner.invalidate(); }
+        outlined = show;
+        if (show && (!view.scrollbar() || view.scroll_limit() == 0)) {
             detail::Paint{draw, t, s, colors, contrast}.focus(detail::bounds(c));
-        });
-    }
-    view.set_scrollbar_renderer([&owner = view, colors = colors_, contrast = contrast_,
+        }
+    });
+    view.set_scrollbar_renderer([&owner = view, colors = colors_, contrast = contrast_, showFocus,
                                  motion = detail::Motion{animations_ && !contrast_},
                                  width = detail::Transition{}, opacity = detail::Transition{},
                                  offset = std::optional<double>{}, wasActive = false, lastActive = detail::Time{}]
@@ -133,6 +142,8 @@ void Theme::apply(controls::ScrollView& view) const {
                                           : layout::Rect{0, b.height - 9, b.width, 9});
             }, frame.moving ? 16 : static_cast<int>(std::ceil(hold)));
         }
+        // This pass runs over opaque children, even while the thumb is hidden.
+        if (showFocus(view, p.state)) { p.focus(detail::bounds(view)); }
         if (alpha <= 0) { return; }
         if (expand > 0) {
             p.fill(resize(bar.track), thickness / 2, contrast ? p.brush(t.background) : p.brush(colors.onSurface, .04f * alpha * expand));

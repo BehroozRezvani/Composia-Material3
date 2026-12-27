@@ -7,6 +7,7 @@
 #include <composia/Picker.hpp>
 #include <composia/Progress.hpp>
 #include <composia/ElementWindow.hpp>
+#include <composia/Panel.hpp>
 #include <composia/Text.hpp>
 #include <algorithm>
 #include <cmath>
@@ -270,6 +271,34 @@ void editing(Application& app) {
     box->set_text(L"");
     require(box->options().placeholder == options.placeholder && box->text().empty(), "Hint became a value");
 }
+void keyboard_focus(Application& app) {
+    const Theme theme{Appearance{.highContrast = true,
+        .colors = {.window = 0, .windowText = 0xffffff, .buttonFace = 0, .buttonText = 0xffffff}}};
+    const auto check = [&](const std::shared_ptr<ui::ScrollView>& view) {
+        ElementWindow window(app, L"Focus", 240, 100, view);
+        auto& tree = window.elements();
+        theme.apply(window);
+        tree.set_viewport({180, 48});
+        const auto idle = pixel(app, tree, 90, 0);
+        tree.focus(view.get());
+        SendMessageW(window.hwnd(), WM_KEYDOWN, VK_SHIFT, 0);
+        require(view->focus_visible() && pixel(app, tree, 90, 0) != idle,
+                "Keyboard focus was hidden by the scroll content");
+    };
+    check(std::make_shared<ui::List>(L"Empty", ui::Items::strings({}), 48, 48));
+    auto list = std::make_shared<ui::List>(L"Files", ui::Items::strings({L"Readme"}), 48, 48);
+    check(list);
+    require(!list->selected(), "Entering the list changed the selection");
+
+    auto view = std::make_shared<ui::ScrollView>(L"Page");
+    auto page = std::make_shared<Panel>([](ScopedSurfaceDraw& draw, layout::Size size) {
+        draw.context()->FillRectangle({0, 0, size.width, size.height}, draw.solid_brush(0x202020));
+    });
+    page->set_preferred_size({180, 220});
+    view->set_content(page);
+    check(view);
+}
+
 void scrollbars(Application& app) {
     const auto pump = [](int delay) {
         auto clock = std::make_shared<Element>();
@@ -465,6 +494,7 @@ int main(int argc, char** argv) try {
     ranges(app);
     progress(app);
     editing(app);
+    keyboard_focus(app);
     scrollbars(app);
     rows(app);
     popups(app);
