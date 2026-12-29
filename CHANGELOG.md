@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4 - 2026-12-29
+
+- Size context menus to fit the current labels, shortcuts and Windows text size.
+  Default rows start at 48 DIPs. Increase `maxHeight` to show more rows without scrolling.
+- Preserve rich text formatting when a text box is disabled.
+- Update high-contrast switch colors as the thumb moves during a drag.
+- Stop requesting animation frames while indeterminate progress is disabled.
+- Refresh the background of a reused dropdown window after an appearance change.
+- Detect mismatched Composia headers when loading the installed CMake package.
+
 ## 0.1.3 - 2026-12-29
 
 - Keep the current row's focus cue above opaque content. This uses the second

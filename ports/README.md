@@ -6,7 +6,7 @@ It builds Debug and Release libraries for Windows x64.
 From your app directory, get the overlay for this release.
 
 ```powershell
-git clone --depth 1 --branch v0.1.3 https://github.com/BehroozRezvani/Composia-Material3.git vendor/Composia-Material3
+git clone --depth 1 --branch v0.1.4 https://github.com/BehroozRezvani/Composia-Material3.git vendor/Composia-Material3
 ```
 
 Put this overlay first if another one also provides Composia.

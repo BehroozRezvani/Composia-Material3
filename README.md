@@ -14,7 +14,7 @@ include(FetchContent)
 
 FetchContent_Declare(ComposiaMaterial3
     GIT_REPOSITORY https://github.com/BehroozRezvani/Composia-Material3.git
-    GIT_TAG v0.1.3)
+    GIT_TAG v0.1.4)
 FetchContent_MakeAvailable(ComposiaMaterial3)
 
 target_link_libraries(my_app PRIVATE Composia::Material3)
@@ -46,7 +46,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 include(FetchContent)
 FetchContent_Declare(ComposiaMaterial3
     GIT_REPOSITORY https://github.com/BehroozRezvani/Composia-Material3.git
-    GIT_TAG v0.1.3)
+    GIT_TAG v0.1.4)
 FetchContent_MakeAvailable(ComposiaMaterial3)
 
 add_executable(my_app WIN32 main.cpp ${COMPOSIA_MANIFEST})
