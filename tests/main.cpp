@@ -334,6 +334,26 @@ void progress(Application& app) {
     require(pixel(app, tree, 20, 2) != look.colors().primary, "Busy motion ran into an empty ring");
 }
 
+template<class Toggle = ui::Toggle>
+void switch_preview(Application& app) {
+    if constexpr (!requires(Toggle& toggle) { toggle.drag_position(); }) { return; }
+    const Appearance hc{.highContrast = true, .animations = false, .colors = {
+        .window = 0x131326, .windowText = 0xffffff, .buttonFace = 0x202020, .buttonText = 0xededed,
+        .highlight = 0x006080, .highlightText = 0xffff00}};
+    auto toggle = std::make_shared<ui::Toggle>(L"Sync");
+    Theme{hc}.apply(*toggle, material3::ToggleStyle::toggleSwitch);
+    ElementTree tree(toggle);
+    tree.set_viewport({160, 40});
+    tree.pointer({PointerEvent::Kind::down, {20, 20}, PointerEvent::Button::left});
+    tree.pointer({PointerEvent::Kind::move, {40, 20}, PointerEvent::Button::left});
+    require(!toggle->checked() && pixel(app, tree, 20, 20) == hc.colors.highlight &&
+            pixel(app, tree, 40, 20) == hc.colors.highlightText, "Switch colors lagged behind the drag");
+    tree.key({VK_ESCAPE, true});
+    tree.pointer({PointerEvent::Kind::up, {40, 20}, PointerEvent::Button::left});
+    require(!toggle->checked() && pixel(app, tree, 40, 20) == hc.colors.window,
+            "Cancelling the drag left the switch highlighted");
+}
+
 void disabled_rich_text(Application& app) {
     [&]<class Options>(Options options) {
         if constexpr (requires { options.richText; }) {
@@ -782,6 +802,7 @@ int main(int argc, char** argv) try {
     choices(app);
     ranges(app);
     progress(app);
+    switch_preview(app);
     disabled_rich_text(app);
     editing(app);
     keyboard_focus(app);
