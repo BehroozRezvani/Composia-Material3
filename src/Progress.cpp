@@ -77,7 +77,7 @@ void Theme::apply(controls::Progress& progress, ProgressStyle style) const {
         auto frame = motion.frame();
         if (!value) {
             displayed = {};
-            if (frame.enabled) {
+            if (frame.enabled && !s.disabled) {
                 if (!busyStart) { busyStart = frame.now; }
                 const float elapsed = detail::milliseconds(frame.now, *busyStart);
                 if (style == ProgressStyle::ring) {
@@ -91,6 +91,7 @@ void Theme::apply(controls::Progress& progress, ProgressStyle style) const {
                 motion.request([&progress] { progress.invalidate(); });
                 return;
             }
+            busyStart.reset();
             // A stationary cue makes an unknown value distinct from zero.
             const float d = std::min({4.f, r.width / 5, r.height});
             for (int i = -1; i <= 1; ++i) {
