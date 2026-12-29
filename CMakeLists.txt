@@ -66,12 +66,20 @@ endif()
 
 if(COMPOSIA_MATERIAL3_INSTALL)
     include(CMakePackageConfigHelpers)
+    include(cmake/SdkHeaders.cmake)
+    _material3_sdk_headers(_material3_headers)
+    if(NOT _material3_headers)
+        message(FATAL_ERROR "Cannot locate Composia headers for the installed package.")
+    endif()
+    configure_file(cmake/ComposiaMaterial3Config.cmake.in ComposiaMaterial3Config.cmake @ONLY)
+
     set(package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/ComposiaMaterial3")
     install(TARGETS ComposiaMaterial3 EXPORT ComposiaMaterial3Targets)
     install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
     install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/ComposiaMaterial3)
     install(EXPORT ComposiaMaterial3Targets NAMESPACE Composia:: DESTINATION ${package_dir})
     write_basic_package_version_file(ComposiaMaterial3ConfigVersion.cmake COMPATIBILITY SameMinorVersion)
-    install(FILES cmake/ComposiaMaterial3Config.cmake
+    install(FILES cmake/SdkHeaders.cmake
+        "${CMAKE_CURRENT_BINARY_DIR}/ComposiaMaterial3Config.cmake"
         "${CMAKE_CURRENT_BINARY_DIR}/ComposiaMaterial3ConfigVersion.cmake" DESTINATION ${package_dir})
 endif()
