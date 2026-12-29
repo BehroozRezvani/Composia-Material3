@@ -14,7 +14,7 @@ include(FetchContent)
 
 FetchContent_Declare(ComposiaMaterial3
     GIT_REPOSITORY https://github.com/BehroozRezvani/Composia-Material3.git
-    GIT_TAG v0.1.2)
+    GIT_TAG v0.1.3)
 FetchContent_MakeAvailable(ComposiaMaterial3)
 
 target_link_libraries(my_app PRIVATE Composia::Material3)
@@ -45,7 +45,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 include(FetchContent)
 FetchContent_Declare(ComposiaMaterial3
     GIT_REPOSITORY https://github.com/BehroozRezvani/Composia-Material3.git
-    GIT_TAG v0.1.2)
+    GIT_TAG v0.1.3)
 FetchContent_MakeAvailable(ComposiaMaterial3)
 
 add_executable(my_app WIN32 main.cpp ${COMPOSIA_MANIFEST})
@@ -113,8 +113,9 @@ For context menus and suggestions, pass a 48 DIP row height and scale it
 with Windows text size.
 
 For focus cues above opaque content, use a Composia SDK with
-`ScrollView::set_overlay_renderer`. With older SDKs, leave the edges
-clear when no scrollbar is visible.
+`ScrollView::set_overlay_renderer` and a second renderer in
+`List::set_row_renderer`. With older SDKs, leave the edges of rows clear
+and do the same for the viewport when no scrollbar is visible.
 
 Progress rings request at least 40 DIPs. To use a smaller ring, call
 `set_label_measure({})` on the control after applying the theme.
