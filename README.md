@@ -109,8 +109,11 @@ take priority.
 
 Sliders use the Material 3 handle and split track. Ripples start at the
 center of the control. Set custom text box sizes after applying the theme.
-For context menus and suggestions, pass a 48 DIP row height and scale it
-with Windows text size.
+For suggestions, pass a 48 DIP row height and scale it with Windows text size.
+
+Context menus measure labels and shortcuts when opened. With an SDK
+that predates `ContextMenu::set_measure`, set a 48 DIP menu row height and
+scale it with Windows text size.
 
 For focus cues above opaque content, use a Composia SDK with
 `ScrollView::set_overlay_renderer` and a second renderer in
